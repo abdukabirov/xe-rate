@@ -1,0 +1,21 @@
+{
+  "name": "xe-rate-release-tools",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "release": "node release.mjs",
+    "lint:commit": "commitlint",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "19.8.1",
+    "@commitlint/config-conventional": "19.8.1",
+    "@semantic-release/changelog": "6.0.3",
+    "@semantic-release/git": "10.0.1",
+    "conventional-changelog-conventionalcommits": "9.1.0",
+    "semantic-release": "25.0.2"
+  }
+}

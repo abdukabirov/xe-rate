@@ -13,50 +13,76 @@ class CryptoBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Color changeColor = crypto.isPriceIncreasing ? Colors.green : Colors.red;
+    final changeColor = crypto.isPriceIncreasing ? Colors.green : Colors.red;
 
     return Container(
-      padding: const EdgeInsets.all(1),
-      margin: const EdgeInsets.symmetric(vertical: 0, horizontal: 0),
-      decoration: BoxDecoration(
-        //borderRadius: BorderRadius.circular(20),
-        color: theme.cardColor,
-      ),
+      constraints: const BoxConstraints(minHeight: 76),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: theme.cardColor,
       child: Row(
         children: [
-          const SizedBox(width: 10),
-          Image.network(crypto.image, width: 60, height: 60),
-          const SizedBox(width: 20),
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: crypto.image.isEmpty
+                ? _tickerFallback()
+                : Image.network(
+                    crypto.image,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        _tickerFallback(),
+                  ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
+            child: Text(
+              crypto.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyLarge,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  crypto.name,
-                  style: theme.textTheme.bodyLarge,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _formatPrice(crypto.price),
+                    style: theme.textTheme.bodyMedium,
+                  ),
                 ),
-                Text(
-                  crypto.name,
-                  style: theme.textTheme.bodySmall,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${crypto.percent.toStringAsFixed(2)}%',
+                    style:
+                        theme.textTheme.bodySmall?.copyWith(color: changeColor),
+                  ),
                 ),
               ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${crypto.price.toStringAsFixed(3)} \$',
-                style: theme.textTheme.bodyMedium,
-              ),
-              Text(
-                '${crypto.percent.toStringAsFixed(2)} %',
-                style: theme.textTheme.bodySmall?.copyWith(color: changeColor),
-              ),
-            ],
-          ),
-          const SizedBox(width: 15),
         ],
+      ),
+    );
+  }
+
+  String _formatPrice(double price) {
+    if (price >= 1000000) return '\$${(price / 1000000).toStringAsFixed(2)}M';
+    if (price >= 1000) return '\$${(price / 1000).toStringAsFixed(2)}K';
+    if (price >= 1) return '\$${price.toStringAsFixed(2)}';
+    return '\$${price.toStringAsFixed(price < 0.01 ? 6 : 4)}';
+  }
+
+  Widget _tickerFallback() {
+    return CircleAvatar(
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: FittedBox(child: Text(crypto.name)),
       ),
     );
   }

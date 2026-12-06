@@ -29,21 +29,15 @@ class CurrencyState extends State<Currency> {
     loadCurrency();
   }
 
-Future<void> loadCurrency() async {
-  final List<CurrencyModel> fetchedCurrencies = await getCurrencies();
+  Future<void> loadCurrency() async {
+    final fetchedCurrencies = await getCurrencies();
 
-  for (var currency in fetchedCurrencies) {
-    print(
-      '${currency.targetCurrency} -> ${currency.flagUrl}',
-    );
+    if (mounted) {
+      setState(() {
+        currencyList = fetchedCurrencies;
+      });
+    }
   }
-
-  if (mounted) {
-    setState(() {
-      currencyList = fetchedCurrencies;
-    });
-  }
-}
 
   Future<void> refreshData() async {
     setState(() {

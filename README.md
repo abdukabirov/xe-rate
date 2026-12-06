@@ -79,6 +79,34 @@ lib/
 └── xe_app.dart
 ```
 
+## Commits and releases
+
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for commits that land on `main`. For pull requests, use a Conventional Commit title and squash merge with that title as the commit subject. GitHub Actions checks the title.
+
+| Change | Commit | Version bump |
+|---|---|---|
+| Backward-compatible bug fix | `fix(exchange): correct rounding` | Patch |
+| Backward-compatible feature | `feat(currency): add a currency` | Minor |
+| Breaking change to supported user-facing behavior or stored data | `feat(exchange)!: change saved amounts` | Major |
+| Documentation or maintenance alone | `docs: update setup instructions` | None |
+
+A `BREAKING CHANGE:` footer also signals a major release. If there are no published releases, semantic-release starts at `1.0.0` on the first release-worthy change.
+
+`pubspec.yaml` holds the app version as `MAJOR.MINOR.PATCH+BUILD`. The initial release keeps build `1` and each subsequent version increments the build number. The release job updates the manifest and `CHANGELOG.md` in a release commit, creates a `vX.Y.Z` tag, and publishes a GitHub Release.
+
+Set the GitHub Actions repository variable `RELEASE_GIT_EMAIL` to the verified Git email for `abdukabirov`. When ready to publish, confirm that repository rules allow the release job to push to `main` and create tags, then set `XE_RATE_RELEASE_ENABLED` to `true`. The workflow runs on pushes to `main` and can also be dispatched manually from `main`.
+
+If the release commit reaches `main` but the tag push fails, correct the push failure and dispatch the Release workflow from `main` while that release commit is still at its tip. The workflow reuses the existing release commit and changelog entry. If `main` has advanced, inspect the prepared commit and complete that release before publishing from the newer tip.
+
+If GitHub publishing fails after the tag is pushed, inspect the failed run and use the existing tag and its changelog entry to create the missing GitHub Release.
+
+Release tooling runs on Node.js 24. Its tests use a disposable Git repository and a simulated publisher.
+
+```sh
+npm --prefix tools/release ci --ignore-scripts
+npm --prefix tools/release test
+```
+
 ## Built with
 
 [Flutter](https://flutter.dev) · [dio](https://pub.dev/packages/dio) · [http](https://pub.dev/packages/http) · [shared_preferences](https://pub.dev/packages/shared_preferences) · [currency_picker](https://pub.dev/packages/currency_picker) · [flutter_svg](https://pub.dev/packages/flutter_svg) · [shimmer](https://pub.dev/packages/shimmer)
