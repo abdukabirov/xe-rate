@@ -6,23 +6,17 @@ import '/currency/currency.dart';
 import '/exchange/exchange.dart';
 
 final routes = {
-  '/Crypto': (context) => Crypto(
-        toggleTheme: () {},
-        theme: darkTheme,
-      ),
-  '/Currency': (context) => Currency(
-        toggleTheme: () {},
-        theme: darkTheme,
-      ),
-  '/Exchange': (context) => Exchange(
-        toggleTheme: () {},
-        theme: darkTheme,
-      ),
+  '/Crypto': (context) => Crypto(toggleTheme: () {}, theme: darkTheme),
+  '/Currency': (context) => Currency(toggleTheme: () {}, theme: darkTheme),
+  '/Exchange': (context) => Exchange(toggleTheme: () {}),
 };
 
 class BottomBar extends StatefulWidget {
-  const BottomBar(
-      {super.key, required this.toggleTheme, required this.currentTheme});
+  const BottomBar({
+    super.key,
+    required this.toggleTheme,
+    required this.currentTheme,
+  });
 
   final VoidCallback toggleTheme;
   final ThemeData currentTheme;
@@ -52,18 +46,9 @@ class BottomBarState extends State<BottomBar> {
           });
         },
         children: [
-          Crypto(
-            toggleTheme: widget.toggleTheme,
-            theme: widget.currentTheme,
-          ),
-          Currency(
-            toggleTheme: widget.toggleTheme,
-            theme: widget.currentTheme,
-          ),
-          Exchange(
-            toggleTheme: widget.toggleTheme,
-            theme: widget.currentTheme,
-          ),
+          Crypto(toggleTheme: widget.toggleTheme, theme: widget.currentTheme),
+          Currency(toggleTheme: widget.toggleTheme, theme: widget.currentTheme),
+          Exchange(toggleTheme: widget.toggleTheme),
         ],
       ),
       bottomNavigationBar: BottomNavigationBar(

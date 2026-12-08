@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:x_rate/api/exchange_api.dart';
 
 class ExchangeBody extends StatefulWidget {
-  const ExchangeBody({super.key});
+  const ExchangeBody({super.key, this.api = const ExchangeAPI()});
+
+  final ExchangeAPI api;
 
   @override
   ExchangeBodyState createState() => ExchangeBodyState();
@@ -12,9 +14,20 @@ class ExchangeBody extends StatefulWidget {
 class ExchangeBodyState extends State<ExchangeBody> {
   String fromCurrency = 'GBP';
   String toCurrency = 'EUR';
-  double? amount;
+  final _amountController = TextEditingController();
   String result = '';
-  final ExchangeAPI api = ExchangeAPI();
+  int _requestId = 0;
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  void _invalidateResult() {
+    _requestId++;
+    result = '';
+  }
 
   void _openCurrencyPicker(bool isFromCurrency) {
     showCurrencyPicker(
@@ -23,7 +36,9 @@ class ExchangeBodyState extends State<ExchangeBody> {
       showCurrencyName: true,
       showCurrencyCode: true,
       onSelect: (Currency currency) {
+        if (!mounted) return;
         setState(() {
+          _invalidateResult();
           if (isFromCurrency) {
             fromCurrency = currency.code;
           } else {
@@ -36,33 +51,35 @@ class ExchangeBodyState extends State<ExchangeBody> {
 
   void _switchCurrencies() {
     setState(() {
-      String temp = fromCurrency;
+      _invalidateResult();
+      final temp = fromCurrency;
       fromCurrency = toCurrency;
       toCurrency = temp;
     });
   }
 
-  void convertCurrency() async {
-    if (amount == null || !amount!.isFinite || amount! <= 0) {
-      setState(() {
-        result = 'Please enter a valid amount';
-      });
+  Future<void> convertCurrency() async {
+    final requestId = ++_requestId;
+    final amount = double.tryParse(_amountController.text);
+    if (amount == null || !amount.isFinite || amount <= 0) {
+      setState(() => result = 'Please enter a valid amount');
       return;
     }
 
+    setState(() => result = '');
+    String conversionResult;
     try {
-      String conversionResult =
-          await api.convertCurrency(fromCurrency, toCurrency, amount!);
-      if (!mounted) return;
-      setState(() {
-        result = conversionResult;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        result = 'Error: $error';
-      });
+      conversionResult = await widget.api.convertCurrency(
+        fromCurrency,
+        toCurrency,
+        amount,
+      );
+    } catch (_) {
+      conversionResult = ExchangeAPI.requestError;
     }
+
+    if (!mounted || requestId != _requestId) return;
+    setState(() => result = conversionResult);
   }
 
   @override
@@ -78,7 +95,9 @@ class ExchangeBodyState extends State<ExchangeBody> {
               children: <Widget>[
                 Expanded(
                   child: _currencyCard(
-                      fromCurrency, () => _openCurrencyPicker(true)),
+                    fromCurrency,
+                    () => _openCurrencyPicker(true),
+                  ),
                 ),
                 GestureDetector(
                   onTap: _switchCurrencies,
@@ -88,8 +107,11 @@ class ExchangeBodyState extends State<ExchangeBody> {
                       duration: const Duration(milliseconds: 200),
                       transitionBuilder:
                           (Widget child, Animation<double> animation) {
-                        return ScaleTransition(scale: animation, child: child);
-                      },
+                            return ScaleTransition(
+                              scale: animation,
+                              child: child,
+                            );
+                          },
                       child: Icon(
                         Icons.swap_horiz_rounded,
                         key: ValueKey<String>(fromCurrency + toCurrency),
@@ -100,13 +122,16 @@ class ExchangeBodyState extends State<ExchangeBody> {
                 ),
                 Expanded(
                   child: _currencyCard(
-                      toCurrency, () => _openCurrencyPicker(false)),
+                    toCurrency,
+                    () => _openCurrencyPicker(false),
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 20),
           TextField(
+            controller: _amountController,
             decoration: InputDecoration(
               labelText: 'Amount',
               hintText: 'Enter amount in $fromCurrency',
@@ -114,15 +139,13 @@ class ExchangeBodyState extends State<ExchangeBody> {
               suffixIcon: IconButton(
                 icon: const Icon(Icons.clear),
                 onPressed: () {
-                  setState(() {
-                    amount = null;
-                  });
+                  _amountController.clear();
+                  setState(_invalidateResult);
                 },
               ),
             ),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (value) =>
-                setState(() => amount = double.tryParse(value)),
+            onChanged: (_) => setState(_invalidateResult),
           ),
           const SizedBox(height: 20),
           ElevatedButton(
@@ -141,7 +164,7 @@ class ExchangeBodyState extends State<ExchangeBody> {
           ),
           const SizedBox(height: 20),
           Text(
-            result.isNotEmpty ? 'Converted Amount: $result' : '',
+            result,
             style: Theme.of(context).textTheme.bodyLarge,
             textAlign: TextAlign.center,
           ),
@@ -153,9 +176,7 @@ class ExchangeBodyState extends State<ExchangeBody> {
   Widget _currencyCard(String currencyCode, VoidCallback onTap) {
     return Card(
       elevation: 4.0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12.0),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12.0),
         onTap: onTap,
@@ -164,10 +185,7 @@ class ExchangeBodyState extends State<ExchangeBody> {
           padding: const EdgeInsets.all(16.0),
           child: Column(
             children: [
-              Text(
-                currencyCode,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
+              Text(currencyCode, style: Theme.of(context).textTheme.bodyMedium),
             ],
           ),
         ),

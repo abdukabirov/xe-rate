@@ -22,7 +22,42 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
+def signingPropertiesPath = System.getenv('XE_RATE_ANDROID_KEY_PROPERTIES')
+def useCiDebugSigning = System.getenv('XE_RATE_ANDROID_CI_DEBUG_SIGNING') == 'true'
+def signingProperties = new Properties()
+if (signingPropertiesPath) {
+    def signingPropertiesFile = file(signingPropertiesPath)
+    if (!signingPropertiesFile.isFile()) {
+        throw new GradleException('XE_RATE_ANDROID_KEY_PROPERTIES must point to an existing file.')
+    }
+    signingPropertiesFile.withInputStream { signingProperties.load(it) }
+    for (def key : ['storeFile', 'storePassword', 'keyAlias', 'keyPassword']) {
+        if (!signingProperties.getProperty(key)?.trim()) {
+            throw new GradleException("Android signing properties are missing ${key}.")
+        }
+    }
+    def uploadKey = new File(signingProperties.getProperty('storeFile'))
+    if (!uploadKey.isAbsolute()) {
+        uploadKey = new File(signingPropertiesFile.parentFile, uploadKey.path)
+    }
+    if (!uploadKey.isFile()) {
+        throw new GradleException('Android upload keystore does not exist.')
+    }
+    signingProperties.setProperty('storeFile', uploadKey.absolutePath)
+}
+
 android {
+    signingConfigs {
+        if (signingPropertiesPath) {
+            release {
+                storeFile file(signingProperties.getProperty('storeFile'))
+                storePassword signingProperties.getProperty('storePassword')
+                keyAlias signingProperties.getProperty('keyAlias')
+                keyPassword signingProperties.getProperty('keyPassword')
+            }
+        }
+    }
+
     namespace "com.example.x_rate"
     compileSdk flutter.compileSdkVersion
     ndkVersion flutter.ndkVersion
@@ -53,9 +88,11 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig signingConfigs.debug
+            if (signingPropertiesPath) {
+                signingConfig signingConfigs.release
+            } else if (useCiDebugSigning) {
+                signingConfig signingConfigs.debug
+            }
         }
     }
 }

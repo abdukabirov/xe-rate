@@ -95,8 +95,12 @@ jobs:
       - if: matrix.target == 'web'
         run: flutter build web --release --no-pub
       - if: matrix.target == 'android'
+        env:
+          XE_RATE_ANDROID_CI_DEBUG_SIGNING: 'true'
         run: flutter build apk --release --no-pub
       - if: matrix.target == 'android'
+        env:
+          XE_RATE_ANDROID_CI_DEBUG_SIGNING: 'true'
         run: flutter build appbundle --release --no-pub
       - if: matrix.target == 'ios'
         run: flutter build ios --release --no-codesign --no-pub

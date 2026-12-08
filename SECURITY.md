@@ -7,10 +7,10 @@ not guaranteed to receive fixes.
 
 ## Reporting a vulnerability
 
-Please do not disclose suspected vulnerabilities in a public issue. Use
-GitHub's private vulnerability reporting or security advisory flow for this
-repository when it is available. If that feature is unavailable, contact the
-maintainer privately through [@abdukabirov](https://github.com/abdukabirov).
+Report suspected vulnerabilities through
+[GitHub private vulnerability reporting](https://github.com/abdukabirov/xe-rate/security/advisories/new).
+If you cannot use the form, contact the maintainer privately through
+[@abdukabirov](https://github.com/abdukabirov).
 
 Include the affected version or commit, reproduction steps, impact, and any
 suggested mitigation. Do not include API keys or other secrets in a report.

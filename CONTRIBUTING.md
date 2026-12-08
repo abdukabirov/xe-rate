@@ -77,16 +77,17 @@ Approved commit types are:
 | `refactor` | Restructuring without behavior changes | None by default |
 | `style` | Formatting and style | None by default |
 | `chore` | Maintenance | None by default |
-| `revert` | Reverting a previous change | Depends on the reverted change |
+| `revert` | Reverting a previous change | None by default. Mark a breaking revert with `!` or a breaking footer |
 
 Scopes are optional: `fix(exchange): correct rounding`. Use `!` after the type
 or scope, or a `BREAKING CHANGE:` footer, to mark a major release.
 
 The first release-worthy change produces `1.0.0` if there are no release tags.
 The release workflow runs after successful CI on the current `main` push. It
-updates `pubspec.yaml` (`MAJOR.MINOR.PATCH+BUILD`) and the changelog, then tags
-the release as `vX.Y.Z`. The first release keeps build `1`; later releases
-increment it. See [release setup and recovery](tool/README.md#release-setup-and-recovery).
+updates `pubspec.yaml` (`MAJOR.MINOR.PATCH+BUILD`), the README version label
+and the changelog, then tags the release as `vX.Y.Z`. Preserve the README
+version label when editing the header. The first release keeps build `1`;
+later releases increment it. See [release setup and recovery](tool/README.md#release-setup-and-recovery).
 
 ### GitHub repository settings
 
