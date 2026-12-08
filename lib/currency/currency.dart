@@ -9,11 +9,7 @@ class Currency extends StatefulWidget {
   final VoidCallback toggleTheme;
   final ThemeData theme;
 
-  const Currency({
-    super.key,
-    required this.toggleTheme,
-    required this.theme,
-  });
+  const Currency({super.key, required this.toggleTheme, required this.theme});
 
   @override
   CurrencyState createState() => CurrencyState();
@@ -65,9 +61,7 @@ class CurrencyState extends State<Currency> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Center(child: Text('XE')),
-      ),
+      appBar: AppBar(title: const Center(child: Text('XE'))),
       body: SafeArea(
         child: CupertinoScrollbar(
           child: CustomScrollView(
@@ -75,27 +69,23 @@ class CurrencyState extends State<Currency> {
               parent: AlwaysScrollableScrollPhysics(),
             ),
             slivers: <Widget>[
-              CupertinoSliverRefreshControl(
-                onRefresh: refreshData,
-              ),
+              CupertinoSliverRefreshControl(onRefresh: refreshData),
               currencyList == null && errorMessage != null
                   ? _buildErrorState()
                   : currencyList == null
-                      ? _buildSkeletonLoading()
-                      : SliverPadding(
-                          padding: const EdgeInsets.symmetric(vertical: 0),
-                          sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (BuildContext context, int index) {
-                                final currency = currencyList![index];
-                                return CurrencyBody(
-                                  currency: currency,
-                                );
-                              },
-                              childCount: currencyList!.length,
-                            ),
-                          ),
-                        ),
+                  ? _buildSkeletonLoading()
+                  : SliverPadding(
+                      padding: const EdgeInsets.symmetric(vertical: 0),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate((
+                          BuildContext context,
+                          int index,
+                        ) {
+                          final currency = currencyList![index];
+                          return CurrencyBody(currency: currency);
+                        }, childCount: currencyList!.length),
+                      ),
+                    ),
             ],
           ),
         ),
@@ -142,18 +132,12 @@ class CurrencyState extends State<Currency> {
             title: Shimmer.fromColors(
               baseColor: Colors.grey[400]!,
               highlightColor: Colors.grey[300]!,
-              child: Container(
-                height: 20,
-                color: Colors.white54,
-              ),
+              child: Container(height: 20, color: Colors.white54),
             ),
             subtitle: Shimmer.fromColors(
               baseColor: Colors.grey[400]!,
               highlightColor: Colors.grey[300]!,
-              child: Container(
-                height: 13,
-                color: Colors.white54,
-              ),
+              child: Container(height: 13, color: Colors.white54),
             ),
           ),
         ),

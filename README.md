@@ -11,16 +11,13 @@
 </p>
 
 <p align="center">
+  <strong>Version 1.0.0</strong>
+  &nbsp;|&nbsp;
   <a href="https://github.com/abdukabirov/xe-rate/releases/latest">Latest Release</a>
   &nbsp;|&nbsp;
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-<div align="center">
-
-Current version: `1.0.0`
-
-</div>
 <!-- markdownlint-enable MD033 -->
 
 ## Quick start
@@ -40,7 +37,7 @@ flutter run -d chrome
 | Tab | What it does | Data source |
 | --- | --- | --- |
 | Crypto | Shows the top 100 coins by market cap, with prices and 24-hour changes. | [CoinGecko](https://www.coingecko.com/en/api) |
-| Currency | Shows exchange rates for a base currency, with country flags. | [Open Exchange Rates API](https://open.er-api.com) and [FlagCDN](https://flagcdn.com) |
+| Currency | Shows daily exchange rates for a base currency, with country flags. | [ExchangeRate-API Open Access](https://www.exchangerate-api.com/docs/free) and [FlagCDN](https://flagcdn.com) |
 | Exchange | Converts an amount between two currencies. | [ExchangeRate-API](https://www.exchangerate-api.com/docs/pair-conversion-requests) |
 
 Use the side menu to switch between light and dark themes.
@@ -87,6 +84,21 @@ test/                Flutter tests
 tool/release/        Commit checks and release tooling
 .github/workflows/   CI and release workflows
 ```
+
+## Distribution
+
+Android CI builds use debug signing for verification. For a distributable
+Android build, set `XE_RATE_ANDROID_KEY_PROPERTIES` to a private properties
+file containing `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+`storeFile` can be absolute or relative to that properties file. Keep the
+properties file and keystore outside the repository, then run
+`flutter build appbundle --release` or `flutter build apk --release`.
+
+Before a first store submission, choose the final Android application ID
+and iOS bundle ID in your developer accounts. For iOS distribution, configure
+the corresponding Apple team and provisioning in Xcode and build an IPA on
+macOS. GitHub Releases can include a signed Android APK produced by the
+[release workflow](tool/README.md#signed-android-apk).
 
 ## License
 

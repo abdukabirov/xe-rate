@@ -3,17 +3,19 @@ import 'package:flutter/material.dart';
 import '../api/crypto_api.dart';
 
 class CryptoBody extends StatelessWidget {
-  const CryptoBody({
-    super.key,
-    required this.crypto,
-  });
+  const CryptoBody({super.key, required this.crypto});
 
   final CryptoModel crypto;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final changeColor = crypto.isPriceIncreasing ? Colors.green : Colors.red;
+    final change = crypto.percent;
+    final changeColor = change == null
+        ? null
+        : change >= 0
+        ? Colors.green
+        : Colors.red;
 
     return Container(
       constraints: const BoxConstraints(minHeight: 76),
@@ -58,9 +60,10 @@ class CryptoBody extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    '${crypto.percent.toStringAsFixed(2)}%',
-                    style:
-                        theme.textTheme.bodySmall?.copyWith(color: changeColor),
+                    change == null ? '—' : '${change.toStringAsFixed(2)}%',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: changeColor,
+                    ),
                   ),
                 ),
               ],
@@ -75,6 +78,9 @@ class CryptoBody extends StatelessWidget {
     if (price >= 1000000) return '\$${(price / 1000000).toStringAsFixed(2)}M';
     if (price >= 1000) return '\$${(price / 1000).toStringAsFixed(2)}K';
     if (price >= 1) return '\$${price.toStringAsFixed(2)}';
+    if (price > 0 && price < 0.000001) {
+      return '\$${price.toStringAsExponential(2)}';
+    }
     return '\$${price.toStringAsFixed(price < 0.01 ? 6 : 4)}';
   }
 

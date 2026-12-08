@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:x_rate/api/currency_api.dart';
 
 class CurrencyBody extends StatelessWidget {
-  const CurrencyBody({
-    super.key,
-    required this.currency,
-  });
+  const CurrencyBody({super.key, required this.currency});
 
   final CurrencyModel currency;
 
@@ -37,14 +34,8 @@ class CurrencyBody extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  currency.targetCurrency,
-                  style: theme.textTheme.bodyLarge,
-                ),
-                Text(
-                  currency.currencyName,
-                  style: theme.textTheme.bodySmall,
-                ),
+                Text(currency.targetCurrency, style: theme.textTheme.bodyLarge),
+                Text(currency.currencyName, style: theme.textTheme.bodySmall),
               ],
             ),
           ),

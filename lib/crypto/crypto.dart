@@ -68,9 +68,7 @@ class _CryptoState extends State<Crypto> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Center(child: Text('XE')),
-      ),
+      appBar: AppBar(title: const Center(child: Text('XE'))),
       body: SafeArea(
         child: CupertinoScrollbar(
           child: CustomScrollView(
@@ -78,27 +76,23 @@ class _CryptoState extends State<Crypto> {
               parent: AlwaysScrollableScrollPhysics(),
             ),
             slivers: <Widget>[
-              CupertinoSliverRefreshControl(
-                onRefresh: refreshData,
-              ),
+              CupertinoSliverRefreshControl(onRefresh: refreshData),
               cryptoList == null && errorMessage != null
                   ? _buildErrorState()
                   : cryptoList == null
-                      ? _buildSkeletonLoading()
-                      : SliverPadding(
-                          padding: const EdgeInsets.symmetric(vertical: 0),
-                          sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (BuildContext context, int index) {
-                                final crypto = cryptoList![index];
-                                return CryptoBody(
-                                  crypto: crypto,
-                                );
-                              },
-                              childCount: cryptoList!.length,
-                            ),
-                          ),
-                        ),
+                  ? _buildSkeletonLoading()
+                  : SliverPadding(
+                      padding: const EdgeInsets.symmetric(vertical: 0),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate((
+                          BuildContext context,
+                          int index,
+                        ) {
+                          final crypto = cryptoList![index];
+                          return CryptoBody(crypto: crypto);
+                        }, childCount: cryptoList!.length),
+                      ),
+                    ),
             ],
           ),
         ),
@@ -123,18 +117,12 @@ class _CryptoState extends State<Crypto> {
             title: Shimmer.fromColors(
               baseColor: Colors.grey[400]!,
               highlightColor: Colors.grey[300]!,
-              child: Container(
-                height: 20,
-                color: Colors.white54,
-              ),
+              child: Container(height: 20, color: Colors.white54),
             ),
             subtitle: Shimmer.fromColors(
               baseColor: Colors.grey[400]!,
               highlightColor: Colors.grey[300]!,
-              child: Container(
-                height: 13,
-                color: Colors.white54,
-              ),
+              child: Container(height: 13, color: Colors.white54),
             ),
           ),
         ),

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process"
-import { readFile, writeFile } from "node:fs/promises"
+import { appendFile, readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { updateVersion } from "./flutter-version.mjs"
@@ -7,14 +7,19 @@ import { updateVersion } from "./flutter-version.mjs"
 const stable = "(?:0|[1-9][0-9]*)"
 const versionPattern = `${stable}\\.${stable}\\.${stable}`
 const releaseSubject = new RegExp(`^chore\\(release\\): (${versionPattern})(?: \\[skip ci\\])?$`)
+const releaseTag = new RegExp(`^v(${versionPattern})$`)
+const readmeVersion = new RegExp(`<strong>Version ${versionPattern}</strong>`, "g")
 
 export function classify(message) {
   const [subject, ...body] = message.split(/\r?\n/)
   const match = /^([a-z]+)(?:\([^()\r\n]+\))?(!)?: (\S.*)$/.exec(subject)
   if (!match) return null
   const [, type, breaking, description] = match
-  const footer = body.join("\n").split(/\n\n/).at(-1)
-  if (breaking || (body[0] === "" && /^BREAKING(?: CHANGE|-CHANGE): \S/m.test(footer))) {
+  const bodyText = body.slice(1).join("\n")
+  const footerStart = bodyText.search(/(?:^|\n\n)(?:BREAKING(?: CHANGE|-CHANGE): |[A-Za-z0-9-]+(?:: | #))\S/)
+  const hasBreakingFooter = body[0] === "" && footerStart !== -1 &&
+    /^BREAKING(?: CHANGE|-CHANGE): \S/m.test(bodyText.slice(footerStart))
+  if (breaking || hasBreakingFooter) {
     return { rank: 3, section: "Changed", description }
   }
   if (type === "feat") return { rank: 2, section: "Added", description }
@@ -44,6 +49,27 @@ function releaseNotes(changes, repository) {
   }).join("\n").trimEnd()
 }
 
+function findEntries(changelog, version) {
+  return changelog.split(/^## /m).slice(1).filter(entry =>
+    entry.startsWith(`${version} (`) || entry.startsWith(`[${version}](`) ||
+    entry.startsWith(`[${version}] - `))
+}
+
+function preparedNotes(changelog, manifest, version) {
+  const entries = findEntries(changelog, version)
+  if (entries.length !== 1 || updateVersion(manifest, version) !== manifest) {
+    throw new Error("Prepared release files do not match the release commit")
+  }
+  return `## ${entries[0].trimEnd()}`
+}
+
+function remoteTagCommit(git, ref) {
+  const tags = git("ls-remote", "origin", ref, `${ref}^{}`)
+  if (!tags) return undefined
+  const refs = new Map(tags.split(/\r?\n/).map(line => line.split("\t").reverse()))
+  return refs.get(`${ref}^{}`) ?? refs.get(ref)
+}
+
 export async function runRelease({
   cwd, env, publish, identity, expectedHead, recoveryTag, repository,
   git = (...args) => execFileSync("git", args, { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trimEnd(),
@@ -62,27 +88,39 @@ export async function runRelease({
     return false
   }
 
+  if (recoveryTag !== undefined) {
+    const version = releaseTag.exec(recoveryTag)?.[1]
+    if (!version) throw new Error("Recovery requires a stable release tag (vX.Y.Z)")
+    const target = remoteTagCommit(git, `refs/tags/${recoveryTag}`)
+    if (!target) throw new Error("Recovery requires an existing remote tag")
+    try {
+      git("merge-base", "--is-ancestor", target, head)
+    } catch (error) {
+      if (error.status !== 1) throw error
+      throw new Error("Recovery tag must point to a commit reachable from main")
+    }
+    if (releaseSubject.exec(git("log", "-1", "--format=%s", target))?.[1] !== version) {
+      throw new Error("Recovery tag must match the tagged release commit")
+    }
+    const taggedChangelog = git("show", `${target}:CHANGELOG.md`).replaceAll("\r\n", "\n")
+    const taggedManifest = git("show", `${target}:pubspec.yaml`)
+    const notes = preparedNotes(taggedChangelog, taggedManifest, version)
+    const published = await publish({ version, gitTag: recoveryTag, notes, recovery: true })
+    return { version, gitTag: recoveryTag, published, commit: target }
+  }
+
   const changelogPath = join(cwd, "CHANGELOG.md")
   const manifestPath = join(cwd, "pubspec.yaml")
   const changelog = (await read(changelogPath, "utf8")).replaceAll("\r\n", "\n")
   const manifest = await read(manifestPath, "utf8")
-  const entries = changelog.split(/^## /m).slice(1)
-  const findEntry = version => entries.find(entry =>
-    entry.startsWith(`${version} (`) || entry.startsWith(`[${version}](`) ||
-    entry.startsWith(`[${version}] - `))
   const prepared = releaseSubject.exec(git("log", "-1", "--format=%s"))
-  if (recoveryTag !== undefined && (!prepared || recoveryTag !== `v${prepared[1]}`)) {
-    throw new Error("Recovery tag must match the prepared release at the tip of main")
-  }
   let version, notes
   if (prepared) {
     version = prepared[1]
-    const entry = findEntry(version)
-    if (!entry || updateVersion(manifest, version) !== manifest) throw new Error("Prepared release files do not match the release commit")
-    notes = `## ${entry.trimEnd()}`
+    notes = preparedNotes(changelog, manifest, version)
   } else {
     const tags = git("tag", "--merged", "HEAD", "--sort=-version:refname").split("\n")
-    const tag = tags.find(value => new RegExp(`^v${versionPattern}$`).test(value))
+    const tag = tags.find(value => releaseTag.test(value))
     const range = tag ? `${tag}..HEAD` : "HEAD"
     const records = git("log", "-z", "--format=%H%x00%B", range).split("\0")
     const changes = []
@@ -93,10 +131,16 @@ export async function runRelease({
     if (!changes.length) return false
     version = nextVersion(tag?.slice(1), Math.max(...changes.map(change => change.rank)))
     const changesMarkdown = releaseNotes(changes, repository)
-    if (!changelog.startsWith("# Changelog") || findEntry(version)) {
+    if (!changelog.startsWith("# Changelog") || findEntries(changelog, version).length) {
       throw new Error("Invalid changelog or existing release entry")
     }
     const updated = updateVersion(manifest, version)
+    const readmePath = join(cwd, "README.md")
+    const readme = await read(readmePath, "utf8")
+    if ([...readme.matchAll(readmeVersion)].length !== 1) {
+      throw new Error("README.md must have exactly one release version label")
+    }
+    const updatedReadme = readme.replace(readmeVersion, `<strong>Version ${version}</strong>`)
     const date = new Date().toISOString().slice(0, 10)
     const title = tag
       ? `[${version}](https://github.com/${repository}/compare/${tag}...v${version})`
@@ -105,30 +149,39 @@ export async function runRelease({
     const history = changelog.slice("# Changelog".length).trimStart()
     await write(changelogPath, `# Changelog\n\n${notes}\n${history ? `\n${history}` : ""}`)
     if (manifest !== updated) await write(manifestPath, updated)
-    git("add", "--", "CHANGELOG.md", "pubspec.yaml")
+    if (readme !== updatedReadme) await write(readmePath, updatedReadme)
+    git("add", "--", "CHANGELOG.md", "pubspec.yaml", "README.md")
     git("commit", "-m", `chore(release): ${version}`)
   }
 
   const gitTag = `v${version}`
   const ref = `refs/tags/${gitTag}`
   const commit = git("rev-parse", "HEAD")
-  const remoteTag = git("ls-remote", "origin", ref, `${ref}^{}`)
-  if (remoteTag) {
-    const refs = new Map(remoteTag.split(/\r?\n/).map(line => line.split("\t").reverse()))
-    if ((refs.get(`${ref}^{}`) ?? refs.get(ref)) !== commit || !prepared) {
+  const remoteCommit = remoteTagCommit(git, ref)
+  if (remoteCommit) {
+    if (remoteCommit !== commit || !prepared) {
       throw new Error(`${gitTag} already exists on origin`)
     }
   } else {
-    if (recoveryTag !== undefined) throw new Error("Recovery requires an existing remote tag")
     if (!git("tag", "--list", gitTag)) git("tag", gitTag)
     if (git("rev-parse", `${ref}^{commit}`) !== commit) throw new Error(`${gitTag} points to another commit`)
     git("push", "--atomic", "origin", "HEAD:refs/heads/main", `${ref}:${ref}`)
   }
   const published = await publish({ version, gitTag, notes })
-  return { version, gitTag, published }
+  return { version, gitTag, published, commit }
 }
 
-export async function publishGitHub({ repository, token, gitTag, notes, request = fetch }) {
+function isNewerTag(tag, latestTag) {
+  const version = releaseTag.exec(tag)?.[1]
+  const latestVersion = releaseTag.exec(latestTag)?.[1]
+  if (!version || !latestVersion) return false
+  const parts = version.split(".").map(BigInt)
+  const latestParts = latestVersion.split(".").map(BigInt)
+  const firstDifference = parts.findIndex((part, index) => part !== latestParts[index])
+  return firstDifference !== -1 && parts[firstDifference] > latestParts[firstDifference]
+}
+
+export async function publishGitHub({ repository, token, gitTag, notes, recovery, request = fetch }) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository ?? "") || !token) throw new Error("Expected GITHUB_REPOSITORY and GH_TOKEN")
   const url = `https://api.github.com/repos/${repository}/releases`
   const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" }
@@ -136,19 +189,23 @@ export async function publishGitHub({ repository, token, gitTag, notes, request 
   const existing = await request(`${url}/tags/${encodeURIComponent(gitTag)}`, options)
   if (existing.ok) return (await existing.json()).html_url
   if (existing.status !== 404) throw new Error(`GitHub release lookup failed: HTTP ${existing.status}`)
-  const response = await request(url, {
-    ...options,
-    method: "POST",
-    body: JSON.stringify({ tag_name: gitTag, name: gitTag, body: notes, draft: false, prerelease: false })
-  })
+  const body = { tag_name: gitTag, name: gitTag, body: notes, draft: false, prerelease: false }
+  if (recovery) {
+    const latest = await request(`${url}/latest`, options)
+    if (!latest.ok && latest.status !== 404) {
+      throw new Error(`GitHub latest release lookup failed: HTTP ${latest.status}`)
+    }
+    body.make_latest = String(latest.status === 404 || isNewerTag(gitTag, (await latest.json()).tag_name))
+  }
+  const response = await request(url, { ...options, method: "POST", body: JSON.stringify(body) })
   if (!response.ok) throw new Error(`GitHub release creation failed: HTTP ${response.status}`)
   return (await response.json()).html_url
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { CI_SHA, GITHUB_REPOSITORY, GH_TOKEN } = process.env
+  const { CI_SHA, GITHUB_REPOSITORY, GH_TOKEN, GITHUB_OUTPUT } = process.env
   const args = process.argv.slice(2)
-  if (args.length && (args.length !== 2 || args[0] !== "--recover" || !new RegExp(`^v${versionPattern}$`).test(args[1]))) {
+  if (args.length && (args.length !== 2 || args[0] !== "--recover" || !releaseTag.test(args[1]))) {
     throw new Error("Expected no arguments or --recover vX.Y.Z")
   }
   if (!/^[a-f0-9]{40}$/.test(CI_SHA ?? "") || !GH_TOKEN || !GITHUB_REPOSITORY) {
@@ -165,5 +222,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     recoveryTag: args[1],
     publish: release => publishGitHub({ ...release, repository: GITHUB_REPOSITORY, token: GH_TOKEN })
   })
+  if (result && GITHUB_OUTPUT) {
+    const { gitTag, commit } = result
+    if (!releaseTag.test(gitTag) || !/^[a-f0-9]{40}$/.test(commit)) {
+      throw new Error("Invalid release tag or checkout SHA")
+    }
+    await appendFile(GITHUB_OUTPUT, `tag=${gitTag}\ncommit=${commit}\n`)
+  }
   console.log(result ? `Release ${result.gitTag}: ${result.published}` : "Superseded CI run or no release-worthy commits")
 }

@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:x_rate/exchange/exchange_body.dart';
 
 void main() {
-  testWidgets('shows the default exchange currencies and can swap them',
-      (tester) async {
+  testWidgets('shows the default exchange currencies and can swap them', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: ExchangeBody())),
     );

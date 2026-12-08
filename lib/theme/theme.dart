@@ -40,6 +40,7 @@ final ThemeData lightTheme = ThemeData(
 );
 
 final ThemeData darkTheme = ThemeData(
+  brightness: Brightness.dark,
   primaryColor: Colors.green,
   scaffoldBackgroundColor: Colors.black,
   cardColor: Colors.white.withValues(alpha: 0.1),

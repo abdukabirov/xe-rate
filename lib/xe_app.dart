@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'router/routes.dart';
 import 'theme/theme.dart';
@@ -11,12 +12,35 @@ class XchangeApp extends StatefulWidget {
 }
 
 class XchangeAppState extends State<XchangeApp> {
-  ThemeData _currentTheme = lightTheme;
+  bool _isDarkMode = false;
+  bool _themeChanged = false;
 
-  void _toggleTheme() {
-    setState(() {
-      _currentTheme = (_currentTheme == lightTheme) ? darkTheme : lightTheme;
-    });
+  @override
+  void initState() {
+    super.initState();
+    _loadTheme();
+  }
+
+  Future<void> _loadTheme() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (!mounted || _themeChanged) return;
+      setState(() => _isDarkMode = preferences.getBool('isDarkMode') ?? false);
+    } catch (_) {
+      // The default theme remains available when storage is inaccessible.
+    }
+  }
+
+  Future<void> _toggleTheme() async {
+    _themeChanged = true;
+    setState(() => _isDarkMode = !_isDarkMode);
+    final isDarkMode = _isDarkMode;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool('isDarkMode', isDarkMode);
+    } catch (_) {
+      // The selected theme still applies for the current session.
+    }
   }
 
   @override
@@ -25,11 +49,11 @@ class XchangeAppState extends State<XchangeApp> {
       debugShowCheckedModeBanner: false,
       home: BottomBar(
         toggleTheme: _toggleTheme,
-        currentTheme: _currentTheme,
+        currentTheme: _isDarkMode ? darkTheme : lightTheme,
       ),
       theme: lightTheme,
       darkTheme: darkTheme,
-      themeMode: _currentTheme == lightTheme ? ThemeMode.light : ThemeMode.dark,
+      themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
     );
   }
 }

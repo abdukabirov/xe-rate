@@ -4,15 +4,13 @@ class CryptoModel {
   final String name;
   final double price;
   final String image;
-  final double percent;
-  final bool isPriceIncreasing;
+  final double? percent;
 
   CryptoModel({
     required this.name,
     required this.price,
     required this.image,
     required this.percent,
-    required this.isPriceIncreasing,
   });
 }
 
@@ -26,7 +24,8 @@ class Coins {
   );
 
   Future<List<CryptoModel>> getCrypto() async {
-    const url = 'https://api.coingecko.com/api/v3/coins/markets'
+    const url =
+        'https://api.coingecko.com/api/v3/coins/markets'
         '?vs_currency=usd'
         '&order=market_cap_desc'
         '&per_page=100'
@@ -35,33 +34,42 @@ class Coins {
         '&price_change_percentage=24h';
 
     final response = await _dio.get<Object?>(url);
-    final payload = response.data;
+    return parseMarkets(response.data);
+  }
+
+  static List<CryptoModel> parseMarkets(Object? payload) {
     if (payload is! List) {
       throw const FormatException('Unexpected cryptocurrency response.');
     }
 
-    return payload.map<CryptoModel>((coin) {
-      if (coin is! Map) {
-        throw const FormatException('Invalid cryptocurrency item.');
-      }
-
+    final markets = <CryptoModel>[];
+    for (final coin in payload) {
+      if (coin is! Map) continue;
       final symbol = coin['symbol'];
-      final currentPrice = coin['current_price'];
-      final image = coin['image'];
-      if (symbol is! String || currentPrice is! num || image is! String) {
-        throw const FormatException('Invalid cryptocurrency fields.');
+      final price = coin['current_price'];
+      if (symbol is! String ||
+          symbol.isEmpty ||
+          price is! num ||
+          !price.isFinite) {
+        continue;
       }
 
-      final rawPercent = coin['price_change_percentage_24h'];
-      final percent = rawPercent is num ? rawPercent.toDouble() : 0.0;
-
-      return CryptoModel(
-        name: symbol.toUpperCase(),
-        price: currentPrice.toDouble(),
-        image: image,
-        percent: percent,
-        isPriceIncreasing: percent >= 0,
+      final image = coin['image'];
+      final percent = coin['price_change_percentage_24h'];
+      markets.add(
+        CryptoModel(
+          name: symbol.toUpperCase(),
+          price: price.toDouble(),
+          image: image is String ? image : '',
+          percent: percent is num && percent.isFinite
+              ? percent.toDouble()
+              : null,
+        ),
       );
-    }).toList();
+    }
+    if (payload.isNotEmpty && markets.isEmpty) {
+      throw const FormatException('No valid cryptocurrency prices.');
+    }
+    return markets;
   }
 }

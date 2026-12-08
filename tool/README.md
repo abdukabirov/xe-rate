@@ -38,8 +38,12 @@ vulnerability reporting under the repository security settings.
 
 ## Release setup and recovery
 
-Release requires successful CI for the current `main` push. Only the publish
-job receives `contents: write` on the built-in token. Keep linear history and
+A release updates the Flutter manifest, the README version and the changelog in
+one commit. The README shows the SemVer version without the Flutter build number.
+
+Release requires successful CI for the current `main` push. Publishing the
+release and attaching its APK require `contents: write` on the built-in token.
+Keep linear history and
 the bans on force pushes and branch deletion. The workflow needs permission to
 fast-forward `main` and create `v*` tags. A mandatory PR or required check on
 the generated commit blocks this push because the token cannot bypass rules.
@@ -48,7 +52,25 @@ The job pushes the bot commit and tag atomically and creates the GitHub Release
 in the same run. Its token push does not trigger another CI run. If the atomic
 push failed, rerun Release for the same CI SHA while it remains current.
 If only publication failed, use **Actions → Release → Run workflow**, select
-`main` and enter the existing `vX.Y.Z` tag. Recovery verifies the current
-`main` tip is the matching prepared release and that the remote tag points
-to it. Recovery only creates the missing GitHub Release or returns the
-existing one. If `main` has advanced, inspect the release state before recovery.
+`main` and enter the existing `vX.Y.Z` tag. Recovery verifies that the remote
+tag points to a matching release commit in the history of current `main`
+and reads the version and notes from that commit. Recovery can create the
+missing GitHub Release or attach its missing Android APK. It does not push
+changes to `main` or modify tags.
+
+### Signed Android APK
+
+In **Settings → Secrets and variables → Actions**, configure repository secrets
+`XE_RATE_ANDROID_KEYSTORE_BASE64` (the Base64-encoded PKCS#12 keystore) and
+`XE_RATE_ANDROID_KEYSTORE_PASSWORD` (the password for both the store and alias
+`xe-rate`). Keep an independent backup of the signing key and use it for all
+updates to the same application ID.
+
+Release builds an APK from the exact commit associated with the release tag,
+then signs and verifies it on a fresh runner. The signing job receives only
+the APK built in that workflow run. The private key is available only to
+the signing step. It attaches `xe-rate-vX.Y.Z.apk` to the GitHub Release.
+If neither secret is configured, the workflow can still publish release notes.
+If the build, signing or upload fails, run Release with the existing tag to
+try again. An APK already present on that release is preserved. A zero-byte
+placeholder left by a failed upload can be retried.

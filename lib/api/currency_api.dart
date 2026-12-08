@@ -97,7 +97,8 @@ Future<List<CurrencyModel>> getCurrencies() async {
   return rates.entries.map((entry) {
     final code = entry.key;
 
-    final info = currencyData[code] ??
+    final info =
+        currencyData[code] ??
         CurrencyInfo(
           name: code,
           symbol: code,
