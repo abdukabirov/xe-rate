@@ -6,16 +6,16 @@ class CurrencyModel {
   final String targetCurrency;
   final double rate;
   final String flagUrl;
-  final String display_symbol;
-  final String currency_name;
+  final String displaySymbol;
+  final String currencyName;
 
   CurrencyModel({
     required this.baseCode,
     required this.targetCurrency,
     required this.rate,
     required this.flagUrl,
-    required this.display_symbol,
-    required this.currency_name,
+    required this.displaySymbol,
+    required this.currencyName,
   });
 }
 
@@ -74,19 +74,25 @@ Future<List<CurrencyModel>> getCurrencies() async {
 
   final url = Uri.parse("https://open.er-api.com/v6/latest/$baseCurrency");
 
-  final response = await http.get(url);
+  final response = await http.get(url).timeout(const Duration(seconds: 10));
 
   if (response.statusCode != 200) {
     throw Exception("Currency API error");
   }
 
   final data = jsonDecode(response.body);
+  if (data is! Map<String, dynamic>) {
+    throw const FormatException('Unexpected currency API response.');
+  }
 
   if (data["result"] != "success") {
     throw Exception("API failed");
   }
 
-  final rates = data["rates"] as Map<String, dynamic>;
+  final rates = data["rates"];
+  if (rates is! Map<String, dynamic>) {
+    throw const FormatException('Currency API rates are missing.');
+  }
 
   return rates.entries.map((entry) {
     final code = entry.key;
@@ -98,13 +104,18 @@ Future<List<CurrencyModel>> getCurrencies() async {
           flag: "https://flagcdn.com/w80/un.png",
         );
 
+    final value = entry.value;
+    if (value is! num) {
+      throw FormatException('Invalid rate for $code.');
+    }
+
     return CurrencyModel(
       baseCode: baseCurrency,
       targetCurrency: code,
-      rate: (entry.value as num).toDouble(),
+      rate: value.toDouble(),
       flagUrl: info.flag,
-      display_symbol: info.symbol,
-      currency_name: info.name,
+      displaySymbol: info.symbol,
+      currencyName: info.name,
     );
   }).toList();
 }

@@ -42,24 +42,28 @@ class CurrencyBody extends StatelessWidget {
                   style: theme.textTheme.bodyLarge,
                 ),
                 Text(
-                  currency.currency_name,
+                  currency.currencyName,
                   style: theme.textTheme.bodySmall,
                 ),
               ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${currency.rate.toStringAsFixed(2)} ${currency.display_symbol}',
-                style: theme.textTheme.bodyMedium,
-              ),
-              Text(
-                '1 ${currency.baseCode}',
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${currency.rate.toStringAsFixed(2)} ${currency.displaySymbol}',
+                  style: theme.textTheme.bodyMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '1 ${currency.baseCode}',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
           ),
           const SizedBox(width: 15),
         ],

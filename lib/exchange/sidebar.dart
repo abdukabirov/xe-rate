@@ -3,12 +3,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class Sidebar extends StatefulWidget {
   final VoidCallback toggleTheme;
+  final bool initialIsDarkMode;
 
   const Sidebar({
     super.key,
     required this.toggleTheme,
     required bool isDarkMode,
-  });
+  }) : initialIsDarkMode = isDarkMode;
 
   @override
   SidebarState createState() => SidebarState();
@@ -20,6 +21,7 @@ class SidebarState extends State<Sidebar> {
   @override
   void initState() {
     super.initState();
+    isDarkMode = widget.initialIsDarkMode;
     _loadPreferences();
   }
 
@@ -27,6 +29,7 @@ class SidebarState extends State<Sidebar> {
     final prefs = await SharedPreferences.getInstance();
     bool? savedTheme = prefs.getBool('isDarkMode') ?? true;
 
+    if (!mounted) return;
     setState(() {
       isDarkMode = savedTheme;
     });
