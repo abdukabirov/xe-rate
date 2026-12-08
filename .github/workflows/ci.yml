@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize, ready_for_review, converted_to_draft]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.44.0
+
+jobs:
+  commit-policy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tool/release
+    steps:
+      - name: Report deferred validation
+        if: github.event.pull_request.draft
+        working-directory: .
+        run: echo 'Commitlint title and commit-range validation deferred while this PR is a draft.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'push' || !github.event.pull_request.draft
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: github.event_name == 'push' || !github.event.pull_request.draft
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tool/release/package-lock.json
+      - run: npm ci --ignore-scripts
+        if: github.event_name == 'push' || !github.event.pull_request.draft
+      - name: Validate PR title
+        if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+        run: printf '%s\n' "$PR_TITLE" | npm run lint:commit
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+      - name: Validate commit messages
+        if: github.event_name == 'push' || !github.event.pull_request.draft
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            commits=$(git rev-list --reverse "$BASE..$HEAD")
+          elif [[ "$BEFORE" == "0000000000000000000000000000000000000000" ]]; then
+            commits="$AFTER"
+          else
+            commits=$(git rev-list --reverse "$BEFORE..$AFTER")
+          fi
+          while read -r commit; do
+            [[ -z "$commit" ]] && continue
+            git log -1 --format=%B "$commit" | npm run lint:commit
+          done <<< "$commits"
+
+  flutter-ci:
+    name: flutter-ci (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [checks, web, android, ios]
+    runs-on: ${{ matrix.target == 'ios' && 'macos-latest' || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        if: matrix.target == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: flutter pub get --enforce-lockfile
+      - if: matrix.target == 'checks'
+        run: |
+          dart format --output=none --set-exit-if-changed .
+          flutter analyze --no-pub --no-fatal-infos
+          flutter test --no-pub
+      - if: matrix.target == 'web'
+        run: flutter build web --release --no-pub
+      - if: matrix.target == 'android'
+        run: flutter build apk --release --no-pub
+      - if: matrix.target == 'android'
+        run: flutter build appbundle --release --no-pub
+      - if: matrix.target == 'ios'
+        run: flutter build ios --release --no-codesign --no-pub
+
+  repository-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tool/release/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: tool/release
+      - run: npm test
+        working-directory: tool/release

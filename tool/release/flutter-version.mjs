@@ -1,6 +1,3 @@
-import { readFile, writeFile } from "node:fs/promises"
-import { join } from "node:path"
-
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 
 export function updateVersion(manifest, nextVersion) {
@@ -16,13 +13,4 @@ export function updateVersion(manifest, nextVersion) {
   const [, prefix, version, build, suffix] = current
   const nextBuild = version === nextVersion ? build : String(BigInt(build) + 1n)
   return manifest.replace(current[0], () => `${prefix}${nextVersion}+${nextBuild}${suffix}`)
-}
-
-export async function prepare(_options, { cwd, nextRelease }) {
-  const manifestPath = join(cwd, "pubspec.yaml")
-  const manifest = await readFile(manifestPath, "utf8")
-  const updated = updateVersion(manifest, nextRelease.version)
-  if (updated !== manifest) {
-    await writeFile(manifestPath, updated)
-  }
 }
