@@ -1,58 +1,99 @@
 name: Release
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to publish (vX.Y.Z at the tip of main)
+        required: true
+        type: string
 
-permissions:
-  contents: read
-
-concurrency:
-  group: xe-rate-release
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  test:
-    if: github.ref == 'refs/heads/main'
+  eligibility:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.head.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: tools/release/package-lock.json
-      - run: npm ci --ignore-scripts
-        working-directory: tools/release
-      - run: npm test
-        working-directory: tools/release
-
+      - name: Verify requested SHA is current main
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          CI_WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            expected=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml" --jq .id)
+            if [[ "$CI_WORKFLOW_ID" != "$expected" ]]; then
+              echo 'Skipping run from a workflow other than ci.yml.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$CI_SHA" == "$current" ]]; then
+            echo "sha=$CI_SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo 'Skipping release for superseded CI run.' >> "$GITHUB_STEP_SUMMARY"
+          fi
   release:
-    needs: test
-    if: vars.XE_RATE_RELEASE_ENABLED == 'true'
-    runs-on: ubuntu-latest
+    needs: eligibility
+    if: needs.eligibility.outputs.sha != ''
     permissions:
       contents: write
+    concurrency:
+      group: xe-rate-release
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Recheck main after waiting for the release slot
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_SHA: ${{ needs.eligibility.outputs.sha }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$CI_SHA" == "$current" ]]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Skipping release for superseded CI run.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.head.outputs.current == 'true'
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.eligibility.outputs.sha }}
+          token: ${{ github.token }}
           fetch-depth: 0
-          # semantic-release/git pushes the release commit and tag.
           persist-credentials: true
       - run: git switch --create main
-      - uses: actions/setup-node@v4
+        if: steps.head.outputs.current == 'true'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.head.outputs.current == 'true'
         with:
           node-version: '24'
-          cache: npm
-          cache-dependency-path: tools/release/package-lock.json
-      - run: npm ci --ignore-scripts
-        working-directory: tools/release
-      - run: npm run release
-        working-directory: tools/release
+      - name: Release
+        if: steps.head.outputs.current == 'true'
+        working-directory: tool/release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_GIT_EMAIL: ${{ vars.RELEASE_GIT_EMAIL }}
+          GH_TOKEN: ${{ github.token }}
+          CI_SHA: ${{ needs.eligibility.outputs.sha }}
+          RECOVERY_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            npm run release -- --recover "$RECOVERY_TAG"
+          else
+            npm run release
+          fi
