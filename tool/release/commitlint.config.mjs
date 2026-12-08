@@ -22,6 +22,7 @@ export default {
   defaultIgnores: false,
   plugins: [{ rules: { "no-wip": noWip } }],
   rules: {
+    "body-max-line-length": [0],
     "type-enum": [2, "always", approvedTypes],
     "subject-empty": [2, "never"],
     "no-wip": [2, "always"]
