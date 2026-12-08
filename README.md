@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <strong>Version 1.0.0</strong>
+  <strong>Version 1.0.1</strong>
   &nbsp;|&nbsp;
   <a href="https://github.com/abdukabirov/xe-rate/releases/latest">Latest Release</a>
   &nbsp;|&nbsp;
