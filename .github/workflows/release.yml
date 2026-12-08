@@ -41,7 +41,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
-          persist-credentials: false
+          # semantic-release/git pushes the release commit and tag.
+          persist-credentials: true
       - run: git switch --create main
       - uses: actions/setup-node@v4
         with:

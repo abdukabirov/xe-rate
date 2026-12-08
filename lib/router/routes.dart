@@ -36,6 +36,12 @@ class BottomBarState extends State<BottomBar> {
   int _currentIndex = 0;
 
   @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: PageView(
@@ -48,15 +54,15 @@ class BottomBarState extends State<BottomBar> {
         children: [
           Crypto(
             toggleTheme: widget.toggleTheme,
-            theme: darkTheme,
+            theme: widget.currentTheme,
           ),
           Currency(
             toggleTheme: widget.toggleTheme,
-            theme: darkTheme,
+            theme: widget.currentTheme,
           ),
           Exchange(
             toggleTheme: widget.toggleTheme,
-            theme: darkTheme,
+            theme: widget.currentTheme,
           ),
         ],
       ),

@@ -43,7 +43,7 @@ class ExchangeBodyState extends State<ExchangeBody> {
   }
 
   void convertCurrency() async {
-    if (amount == null || amount! <= 0) {
+    if (amount == null || !amount!.isFinite || amount! <= 0) {
       setState(() {
         result = 'Please enter a valid amount';
       });
@@ -53,10 +53,12 @@ class ExchangeBodyState extends State<ExchangeBody> {
     try {
       String conversionResult =
           await api.convertCurrency(fromCurrency, toCurrency, amount!);
+      if (!mounted) return;
       setState(() {
         result = conversionResult;
       });
     } catch (error) {
+      if (!mounted) return;
       setState(() {
         result = 'Error: $error';
       });
