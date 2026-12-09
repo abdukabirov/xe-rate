@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.2](https://github.com/abdukabirov/xe-rate/compare/v1.0.1...v1.0.2) (2026-12-09)
+
+### Fixed
+
+* align repository with mobile-only releases (#7) ([6c7d0da](https://github.com/abdukabirov/xe-rate/commit/6c7d0da179664ec1fd0aab2c4f86ac636f2553bf))
+
 ## [1.0.1](https://github.com/abdukabirov/xe-rate/compare/v1.0.0...v1.0.1) (2026-12-08)
 
 ### Fixed
