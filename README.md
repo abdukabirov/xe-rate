@@ -1,12 +1,12 @@
 <!-- markdownlint-disable MD033 -->
 <h1 align="center">XE-Rate</h1>
 
-<p align="center">Track cryptocurrency prices and currency exchange rates, and convert between currencies on Android, iOS, and Web.</p>
+<p align="center">Track cryptocurrency prices and currency exchange rates, and convert between currencies on Android and iOS.</p>
 
 <p align="center">
   <img alt="Flutter" src="https://img.shields.io/badge/-Flutter-02569B?style=flat-square&amp;logo=flutter&amp;logoColor=white" />
   <img alt="Dart" src="https://img.shields.io/badge/-Dart-0175C2?style=flat-square&amp;logo=dart&amp;logoColor=white" />
-  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Web-3DDC84?style=flat-square" />
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Android%20%7C%20iOS-3DDC84?style=flat-square" />
   <a href="https://github.com/abdukabirov/xe-rate/actions/workflows/release.yml"><img alt="Release" src="https://github.com/abdukabirov/xe-rate/actions/workflows/release.yml/badge.svg" /></a>
 </p>
 
@@ -23,13 +23,13 @@
 ## Quick start
 
 Install [Flutter 3.44.0](https://docs.flutter.dev/get-started/install) (Dart 3.12),
-the version used by CI. To launch the Web app locally:
+the version used by CI. Start an Android emulator or an iOS simulator, then run:
 
 ```sh
 git clone https://github.com/abdukabirov/xe-rate.git
 cd xe-rate
 flutter pub get --enforce-lockfile
-flutter run -d chrome
+flutter run
 ```
 
 ## Usage
@@ -52,7 +52,7 @@ Crypto and Currency work without a key. To enable Exchange locally, pass
 your development key at launch:
 
 ```sh
-flutter run -d chrome --dart-define=EXCHANGE_RATE_API_KEY=YOUR_DEVELOPMENT_KEY
+flutter run --dart-define=EXCHANGE_RATE_API_KEY=YOUR_DEVELOPMENT_KEY
 ```
 
 Dart defines are embedded in client builds and can be extracted. Use

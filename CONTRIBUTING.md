@@ -94,8 +94,8 @@ later releases increment it. See [release setup and recovery](tool/README.md#rel
 In **Settings → General → Pull Requests**, enable rebase merging and automatic
 deletion of head branches. Disable merge commits and squash merging.
 Use pull requests for collaboration and wait for `commit-policy`,
-`repository-validation` and all four `flutter-ci` matrix entries
-(`checks`, `web`, `android` and `ios`) before merging. Keep linear history
+`repository-validation` and all three `flutter-ci` matrix entries
+(`checks`, `android` and `ios`) before merging. Keep linear history
 and block force pushes and branch deletion. The built-in release token needs
 to fast-forward `main`; mandatory PRs or status checks on its generated
 commit would block that push.

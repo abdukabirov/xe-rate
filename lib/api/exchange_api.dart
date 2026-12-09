@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 class ExchangeAPI {
@@ -18,26 +17,15 @@ class ExchangeAPI {
     if (apiKey.trim().isEmpty) {
       return 'Error: Exchange is unavailable without an API key.';
     }
-    // The web endpoint's CORS wildcard does not permit Authorization headers.
     final url = Uri(
       scheme: 'https',
       host: 'v6.exchangerate-api.com',
-      pathSegments: [
-        'v6',
-        if (kIsWeb) apiKey,
-        'pair',
-        fromCurrency,
-        toCurrency,
-        amount.toString(),
-      ],
+      pathSegments: ['v6', 'pair', fromCurrency, toCurrency, amount.toString()],
     );
 
     try {
       final response = await http
-          .get(
-            url,
-            headers: kIsWeb ? null : {'Authorization': 'Bearer $apiKey'},
-          )
+          .get(url, headers: {'Authorization': 'Bearer $apiKey'})
           .timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) return requestError;
       final decoded = json.decode(response.body);
