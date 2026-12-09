@@ -159,7 +159,9 @@ test("CI reruns when a draft becomes ready or receives commits", () => {
   assert.match(policy, /if: github\.event_name == 'push' \|\| !github\.event\.pull_request\.draft/)
   assert.deepEqual([...policy.matchAll(/^  (commit-policy|flutter-ci|repository-validation):$/gm)].map(([, name]) => name),
     ["commit-policy", "flutter-ci", "repository-validation"])
-  for (const target of ["web", "apk", "appbundle", "ios"]) {
+  assert.deepEqual(load(policy).jobs["flutter-ci"].strategy.matrix.target, ["checks", "android", "ios"])
+  assert.equal(existsSync(join(repository, "web/index.html")), false)
+  for (const target of ["apk", "appbundle", "ios"]) {
     assert.match(policy, new RegExp(`flutter build ${target} --release`))
   }
   assert.match(policy, /flutter build ios --release --no-codesign/)

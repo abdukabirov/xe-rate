@@ -70,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [checks, web, android, ios]
+        target: [checks, android, ios]
     runs-on: ${{ matrix.target == 'ios' && 'macos-latest' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,8 +92,6 @@ jobs:
           dart format --output=none --set-exit-if-changed .
           flutter analyze --no-pub --no-fatal-infos
           flutter test --no-pub
-      - if: matrix.target == 'web'
-        run: flutter build web --release --no-pub
       - if: matrix.target == 'android'
         env:
           XE_RATE_ANDROID_CI_DEBUG_SIGNING: 'true'

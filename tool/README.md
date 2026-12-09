@@ -20,7 +20,6 @@ flutter pub get --enforce-lockfile
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze --no-fatal-infos
 flutter test --no-pub
-flutter build web --release --no-pub
 flutter build apk --release --no-pub
 flutter build appbundle --release --no-pub
 git diff --check
