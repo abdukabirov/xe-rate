@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 final ThemeData lightTheme = ThemeData(
   primaryColor: Colors.indigo,
@@ -6,6 +7,7 @@ final ThemeData lightTheme = ThemeData(
   cardColor: Colors.black.withValues(alpha: 0.1),
   fontFamily: 'SFPro',
   appBarTheme: AppBarTheme(
+    systemOverlayStyle: SystemUiOverlayStyle.dark,
     backgroundColor: Colors.black.withValues(alpha: 0.1),
     elevation: 0,
     titleTextStyle: const TextStyle(
@@ -46,6 +48,7 @@ final ThemeData darkTheme = ThemeData(
   cardColor: Colors.white.withValues(alpha: 0.1),
   fontFamily: 'SFPro',
   appBarTheme: const AppBarTheme(
+    systemOverlayStyle: SystemUiOverlayStyle.light,
     backgroundColor: Colors.white12,
     titleTextStyle: TextStyle(
       color: Colors.white,

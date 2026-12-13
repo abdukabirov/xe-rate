@@ -45,13 +45,14 @@ class CryptoBody extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Flexible(
+          Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 FittedBox(
                   fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
                   child: Text(
                     _formatPrice(crypto.price),
                     style: theme.textTheme.bodyMedium,
@@ -59,6 +60,7 @@ class CryptoBody extends StatelessWidget {
                 ),
                 FittedBox(
                   fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
                   child: Text(
                     change == null ? '—' : '${change.toStringAsFixed(2)}%',
                     style: theme.textTheme.bodySmall?.copyWith(

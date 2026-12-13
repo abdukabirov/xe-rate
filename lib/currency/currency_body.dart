@@ -11,43 +11,50 @@ class CurrencyBody extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.all(1),
-      margin: const EdgeInsets.symmetric(vertical: 0, horizontal: 0),
-      decoration: BoxDecoration(
-        //borderRadius: BorderRadius.circular(20),
-        color: theme.cardColor,
-      ),
+      constraints: const BoxConstraints(minHeight: 76),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: theme.cardColor,
       child: Row(
         children: [
-          currency.flagUrl.isNotEmpty
-              ? Image.network(
-                  currency.flagUrl,
-                  width: 70,
-                  height: 70,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Icon(Icons.flag, size: 50);
-                  },
-                )
-              : const Icon(Icons.flag, size: 50),
-          const SizedBox(width: 15),
+          SizedBox(
+            width: 44,
+            height: 36,
+            child: currency.flagUrl.isEmpty
+                ? const Icon(Icons.language)
+                : Image.network(
+                    currency.flagUrl,
+                    fit: BoxFit.contain,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => const Icon(Icons.language),
+                  ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(currency.targetCurrency, style: theme.textTheme.bodyLarge),
-                Text(currency.currencyName, style: theme.textTheme.bodySmall),
+                Text(
+                  currency.currencyName,
+                  style: theme.textTheme.bodySmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
           ),
-          Flexible(
+          const SizedBox(width: 8),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  '${currency.rate.toStringAsFixed(2)} ${currency.displaySymbol}',
-                  style: theme.textTheme.bodyMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '${currency.rate.toStringAsFixed(2)} ${currency.displaySymbol}',
+                    style: theme.textTheme.bodyMedium,
+                  ),
                 ),
                 Text(
                   '1 ${currency.baseCode}',
@@ -56,7 +63,6 @@ class CurrencyBody extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 15),
         ],
       ),
     );

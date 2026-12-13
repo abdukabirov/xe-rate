@@ -84,91 +84,98 @@ class ExchangeBodyState extends State<ExchangeBody> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(5.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          IntrinsicHeight(
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: _currencyCard(
-                    fromCurrency,
-                    () => _openCurrencyPicker(true),
-                  ),
-                ),
-                GestureDetector(
-                  onTap: _switchCurrencies,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 5.0),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      transitionBuilder:
-                          (Widget child, Animation<double> animation) {
-                            return ScaleTransition(
-                              scale: animation,
-                              child: child,
-                            );
-                          },
-                      child: Icon(
-                        Icons.swap_horiz_rounded,
-                        key: ValueKey<String>(fromCurrency + toCurrency),
-                        size: 40.0,
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: (constraints.maxHeight - 24).clamp(0.0, double.infinity),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              IntrinsicHeight(
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _currencyCard(
+                        fromCurrency,
+                        () => _openCurrencyPicker(true),
                       ),
                     ),
+                    GestureDetector(
+                      onTap: _switchCurrencies,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 5.0),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          transitionBuilder:
+                              (Widget child, Animation<double> animation) {
+                                return ScaleTransition(
+                                  scale: animation,
+                                  child: child,
+                                );
+                              },
+                          child: Icon(
+                            Icons.swap_horiz_rounded,
+                            key: ValueKey<String>(fromCurrency + toCurrency),
+                            size: 40.0,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: _currencyCard(
+                        toCurrency,
+                        () => _openCurrencyPicker(false),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              TextField(
+                controller: _amountController,
+                decoration: InputDecoration(
+                  labelText: 'Amount',
+                  hintText: 'Enter amount in $fromCurrency',
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.clear),
+                    tooltip: 'Clear amount',
+                    onPressed: () {
+                      _amountController.clear();
+                      setState(_invalidateResult);
+                    },
                   ),
                 ),
-                Expanded(
-                  child: _currencyCard(
-                    toCurrency,
-                    () => _openCurrencyPicker(false),
-                  ),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: _amountController,
-            decoration: InputDecoration(
-              labelText: 'Amount',
-              hintText: 'Enter amount in $fromCurrency',
-              border: const OutlineInputBorder(),
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.clear),
-                onPressed: () {
-                  _amountController.clear();
-                  setState(_invalidateResult);
-                },
+                onChanged: (_) => setState(_invalidateResult),
               ),
-            ),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => setState(_invalidateResult),
-          ),
-          const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: convertCurrency,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Theme.of(context).primaryColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(50.0),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: convertCurrency,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Theme.of(context).primaryColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(50.0),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 16.0),
+                ),
+                child: Text('Convert', style: _actionLabelStyle(context)),
               ),
-              padding: const EdgeInsets.symmetric(vertical: 16.0),
-            ),
-            child: Text(
-              'Convert',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+              const SizedBox(height: 20),
+              Text(
+                result,
+                style: Theme.of(context).textTheme.bodyLarge,
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
-          const SizedBox(height: 20),
-          Text(
-            result,
-            style: Theme.of(context).textTheme.bodyLarge,
-            textAlign: TextAlign.center,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -176,20 +183,25 @@ class ExchangeBodyState extends State<ExchangeBody> {
   Widget _currencyCard(String currencyCode, VoidCallback onTap) {
     return Card(
       elevation: 4.0,
+      color: Theme.of(context).primaryColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12.0),
         onTap: onTap,
         child: Container(
-          color: Theme.of(context).primaryColor,
           padding: const EdgeInsets.all(16.0),
           child: Column(
-            children: [
-              Text(currencyCode, style: Theme.of(context).textTheme.bodyMedium),
-            ],
+            children: [Text(currencyCode, style: _actionLabelStyle(context))],
           ),
         ),
       ),
+    );
+  }
+
+  TextStyle? _actionLabelStyle(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.textTheme.bodyMedium?.copyWith(
+      color: theme.brightness == Brightness.dark ? Colors.black : Colors.white,
     );
   }
 }
