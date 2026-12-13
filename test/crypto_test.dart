@@ -149,7 +149,7 @@ void main() {
       find.ancestor(of: price, matching: find.byType(FittedBox)),
       findsOneWidget,
     );
-    expect(find.text('1.25%'), findsOneWidget);
+    expect(find.text('+1.25%'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

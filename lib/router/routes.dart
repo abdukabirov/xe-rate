@@ -51,25 +51,29 @@ class BottomBarState extends State<BottomBar> {
           Exchange(toggleTheme: widget.toggleTheme),
         ],
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (index) {
+          if (MediaQuery.disableAnimationsOf(context)) {
+            _pageController.jumpToPage(index);
+            return;
+          }
           _pageController.animateToPage(
             index,
             duration: const Duration(milliseconds: 250),
             curve: Curves.linear,
           );
         },
-        items: const [
-          BottomNavigationBarItem(
+        destinations: const [
+          NavigationDestination(
             icon: Icon(Icons.currency_bitcoin_rounded),
             label: 'Crypto',
           ),
-          BottomNavigationBarItem(
+          NavigationDestination(
             icon: Icon(Icons.currency_pound_rounded),
             label: 'Currency',
           ),
-          BottomNavigationBarItem(
+          NavigationDestination(
             icon: Icon(Icons.currency_exchange),
             label: 'Exchange',
           ),

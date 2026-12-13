@@ -2,12 +2,14 @@ import 'package:dio/dio.dart';
 
 class CryptoModel {
   final String name;
+  final String? assetName;
   final double price;
   final String image;
   final double? percent;
 
   CryptoModel({
     required this.name,
+    this.assetName,
     required this.price,
     required this.image,
     required this.percent,
@@ -55,10 +57,14 @@ class Coins {
       }
 
       final image = coin['image'];
+      final assetName = coin['name'];
       final percent = coin['price_change_percentage_24h'];
       markets.add(
         CryptoModel(
           name: symbol.toUpperCase(),
+          assetName: assetName is String && assetName.trim().isNotEmpty
+              ? assetName.trim()
+              : null,
           price: price.toDouble(),
           image: image is String ? image : '',
           percent: percent is num && percent.isFinite

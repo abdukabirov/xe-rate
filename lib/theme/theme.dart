@@ -1,82 +1,86 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-final ThemeData lightTheme = ThemeData(
-  primaryColor: Colors.indigo,
-  scaffoldBackgroundColor: Colors.white.withValues(alpha: 0.9),
-  cardColor: Colors.black.withValues(alpha: 0.1),
-  fontFamily: 'SFPro',
-  appBarTheme: AppBarTheme(
-    systemOverlayStyle: SystemUiOverlayStyle.dark,
-    backgroundColor: Colors.black.withValues(alpha: 0.1),
-    elevation: 0,
-    titleTextStyle: const TextStyle(
-      color: Colors.black,
-      fontSize: 25,
-      fontWeight: FontWeight.w800,
-    ),
-  ),
-  iconTheme: const IconThemeData(color: Colors.indigo),
-  bottomNavigationBarTheme: BottomNavigationBarThemeData(
-    backgroundColor: Colors.white.withValues(alpha: 0.7),
-    selectedItemColor: Colors.indigo,
-    unselectedItemColor: Colors.grey,
-  ),
-  textTheme: const TextTheme(
-    bodyLarge: TextStyle(
-      fontWeight: FontWeight.w600,
-      fontSize: 22,
-      color: Colors.black,
-    ),
-    bodyMedium: TextStyle(
-      fontWeight: FontWeight.w500,
-      fontSize: 19,
-      color: Colors.black,
-    ),
-    bodySmall: TextStyle(
-      fontWeight: FontWeight.w500,
-      fontSize: 16,
-      color: Colors.black,
-    ),
-  ),
-);
+final lightTheme = _theme(Brightness.light);
+final darkTheme = _theme(Brightness.dark);
 
-final ThemeData darkTheme = ThemeData(
-  brightness: Brightness.dark,
-  primaryColor: Colors.green,
-  scaffoldBackgroundColor: Colors.black,
-  cardColor: Colors.white.withValues(alpha: 0.1),
-  fontFamily: 'SFPro',
-  appBarTheme: const AppBarTheme(
-    systemOverlayStyle: SystemUiOverlayStyle.light,
-    backgroundColor: Colors.white12,
-    titleTextStyle: TextStyle(
-      color: Colors.white,
-      fontSize: 25,
-      fontWeight: FontWeight.w800,
+ThemeData _theme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: const Color(0xff4058be),
+        brightness: brightness,
+      ).copyWith(
+        primary: dark ? const Color(0xffb6c4ff) : const Color(0xff354db1),
+        onPrimary: dark ? const Color(0xff152352) : Colors.white,
+        surface: dark ? const Color(0xff151922) : Colors.white,
+        surfaceContainerLow: dark
+            ? const Color(0xff10131b)
+            : const Color(0xfff4f6fb),
+        surfaceContainerHighest: dark
+            ? const Color(0xff232a38)
+            : const Color(0xffe9edf7),
+        onSurface: dark ? const Color(0xffedf0fa) : const Color(0xff192238),
+        onSurfaceVariant: dark
+            ? const Color(0xffb6bfd1)
+            : const Color(0xff526079),
+        outlineVariant: dark
+            ? const Color(0xff343d4e)
+            : const Color(0xffdce2ef),
+        tertiary: dark ? const Color(0xff7bdcb2) : const Color(0xff176345),
+      );
+  final base = ThemeData(colorScheme: scheme, fontFamily: 'SFPro');
+  final text = base.textTheme;
+  return base.copyWith(
+    scaffoldBackgroundColor: scheme.surfaceContainerLow,
+    cardColor: scheme.surface,
+    appBarTheme: AppBarTheme(
+      backgroundColor: scheme.surfaceContainerLow,
+      foregroundColor: scheme.onSurface,
+      surfaceTintColor: Colors.transparent,
+      systemOverlayStyle:
+          (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+              .copyWith(
+                statusBarColor: Colors.transparent,
+                systemStatusBarContrastEnforced: false,
+                systemNavigationBarColor: scheme.surface,
+                systemNavigationBarIconBrightness: dark
+                    ? Brightness.light
+                    : Brightness.dark,
+              ),
+      titleTextStyle: text.titleLarge?.copyWith(
+        fontWeight: FontWeight.w800,
+        color: scheme.onSurface,
+      ),
     ),
-  ),
-  iconTheme: const IconThemeData(color: Colors.green),
-  bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-    backgroundColor: Colors.white12,
-    selectedItemColor: Colors.green,
-    unselectedItemColor: Colors.grey,
-  ),
-  textTheme: const TextTheme(
-    bodyLarge: TextStyle(
-      fontWeight: FontWeight.w600,
-      fontSize: 22,
-      color: Colors.white,
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: scheme.surface,
+      indicatorColor: scheme.surfaceContainerHighest,
+      surfaceTintColor: Colors.transparent,
+      height: 70,
     ),
-    bodyMedium: TextStyle(
-      fontWeight: FontWeight.w500,
-      fontSize: 19,
-      color: Colors.white,
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: scheme.surfaceContainerLow,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: scheme.outlineVariant),
+      ),
     ),
-    bodySmall: TextStyle(
-      fontWeight: FontWeight.w500,
-      fontSize: 16,
-      color: Colors.white,
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(minimumSize: const Size(48, 52)),
     ),
-  ),
-);
+    textTheme: text.copyWith(
+      headlineMedium: text.headlineMedium?.copyWith(
+        fontSize: 32,
+        fontWeight: FontWeight.w800,
+      ),
+      titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      bodySmall: text.bodySmall?.copyWith(
+        fontSize: 13,
+        color: scheme.onSurfaceVariant,
+      ),
+    ),
+  );
+}

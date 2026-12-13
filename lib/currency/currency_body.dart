@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:x_rate/api/currency_api.dart';
 
+import 'currency_flag.dart';
+
 class CurrencyBody extends StatelessWidget {
   const CurrencyBody({super.key, required this.currency});
 
@@ -16,28 +18,20 @@ class CurrencyBody extends StatelessWidget {
       color: theme.cardColor,
       child: Row(
         children: [
-          SizedBox(
-            width: 44,
-            height: 36,
-            child: currency.flagUrl.isEmpty
-                ? const Icon(Icons.language)
-                : Image.network(
-                    currency.flagUrl,
-                    fit: BoxFit.contain,
-                    excludeFromSemantics: true,
-                    errorBuilder: (_, _, _) => const Icon(Icons.language),
-                  ),
-          ),
+          CurrencyFlag(url: currency.flagUrl),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(currency.targetCurrency, style: theme.textTheme.bodyLarge),
+                Text(
+                  currency.targetCurrency,
+                  style: theme.textTheme.titleMedium,
+                ),
                 Text(
                   currency.currencyName,
                   style: theme.textTheme.bodySmall,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -53,7 +47,9 @@ class CurrencyBody extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: Text(
                     '${currency.rate.toStringAsFixed(2)} ${currency.displaySymbol}',
-                    style: theme.textTheme.bodyMedium,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
                 Text(

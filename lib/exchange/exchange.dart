@@ -11,7 +11,7 @@ class Exchange extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(centerTitle: true, title: const Text('XE')),
+      appBar: AppBar(title: const Text('XE Rate')),
       endDrawer: Sidebar(toggleTheme: toggleTheme),
       body: const SafeArea(child: ExchangeBody()),
     );

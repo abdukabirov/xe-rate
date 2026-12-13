@@ -29,11 +29,22 @@ Future<_PendingExchange> _openExchange(WidgetTester tester) async {
 
 Future<void> _convert(WidgetTester tester, String amount) async {
   await tester.enterText(find.byType(TextField), amount);
+  await tester.pump();
   await tester.tap(find.text('Convert'));
   await tester.pump();
 }
 
 void main() {
+  testWidgets('invalid amounts show an inline error without calling the API', (
+    tester,
+  ) async {
+    final api = await _openExchange(tester);
+    await _convert(tester, '0');
+
+    expect(find.text('Enter an amount greater than zero'), findsOneWidget);
+    expect(api.requests, isEmpty);
+  });
+
   testWidgets('editing and clearing amounts remove the displayed result', (
     tester,
   ) async {
@@ -64,6 +75,7 @@ void main() {
   ) async {
     final api = await _openExchange(tester);
     await _convert(tester, '10');
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await _convert(tester, '20');
     expect(api.requests, hasLength(2));
 

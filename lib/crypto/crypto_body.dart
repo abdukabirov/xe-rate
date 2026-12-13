@@ -14,8 +14,8 @@ class CryptoBody extends StatelessWidget {
     final changeColor = change == null
         ? null
         : change >= 0
-        ? Colors.green
-        : Colors.red;
+        ? theme.colorScheme.tertiary
+        : theme.colorScheme.error;
 
     return Container(
       constraints: const BoxConstraints(minHeight: 76),
@@ -37,11 +37,24 @@ class CryptoBody extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              crypto.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyLarge,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  crypto.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium,
+                ),
+                if (crypto.assetName case final name?
+                    when name.toUpperCase() != crypto.name)
+                  Text(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+              ],
             ),
           ),
           const SizedBox(width: 8),
@@ -55,14 +68,19 @@ class CryptoBody extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: Text(
                     _formatPrice(crypto.price),
-                    style: theme.textTheme.bodyMedium,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
                   child: Text(
-                    change == null ? '—' : '${change.toStringAsFixed(2)}%',
+                    change == null ? '—' : _formatChange(change),
+                    semanticsLabel: change == null
+                        ? '24-hour change unavailable'
+                        : null,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: changeColor,
                     ),
@@ -74,6 +92,13 @@ class CryptoBody extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _formatChange(double change) {
+    if (change != 0 && change.abs() < .005) {
+      return change.isNegative ? '−<0.01%' : '+<0.01%';
+    }
+    return '${change > 0 ? '+' : ''}${change.toStringAsFixed(2)}%';
   }
 
   String _formatPrice(double price) {

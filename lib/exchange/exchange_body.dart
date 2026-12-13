@@ -1,6 +1,8 @@
 import 'package:currency_picker/currency_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:x_rate/api/currency_api.dart';
 import 'package:x_rate/api/exchange_api.dart';
+import 'package:x_rate/currency/currency_flag.dart';
 
 class ExchangeBody extends StatefulWidget {
   const ExchangeBody({super.key, this.api = const ExchangeAPI()});
@@ -17,6 +19,8 @@ class ExchangeBodyState extends State<ExchangeBody> {
   final _amountController = TextEditingController();
   String result = '';
   int _requestId = 0;
+  bool _loading = false;
+  bool _invalidAmount = false;
 
   @override
   void dispose() {
@@ -27,6 +31,8 @@ class ExchangeBodyState extends State<ExchangeBody> {
   void _invalidateResult() {
     _requestId++;
     result = '';
+    _loading = false;
+    _invalidAmount = false;
   }
 
   void _openCurrencyPicker(bool isFromCurrency) {
@@ -62,11 +68,20 @@ class ExchangeBodyState extends State<ExchangeBody> {
     final requestId = ++_requestId;
     final amount = double.tryParse(_amountController.text);
     if (amount == null || !amount.isFinite || amount <= 0) {
-      setState(() => result = 'Please enter a valid amount');
+      setState(() {
+        result = '';
+        _invalidAmount = true;
+        _loading = false;
+      });
       return;
     }
 
-    setState(() => result = '');
+    FocusScope.of(context).unfocus();
+    setState(() {
+      result = '';
+      _invalidAmount = false;
+      _loading = true;
+    });
     String conversionResult;
     try {
       conversionResult = await widget.api.convertCurrency(
@@ -79,100 +94,155 @@ class ExchangeBodyState extends State<ExchangeBody> {
     }
 
     if (!mounted || requestId != _requestId) return;
-    setState(() => result = conversionResult);
+    setState(() {
+      result = conversionResult;
+      _loading = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isConverted = result.endsWith(' $toCurrency');
+
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.all(16),
+      child: Center(
         child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: (constraints.maxHeight - 24).clamp(0.0, double.infinity),
-          ),
+          constraints: const BoxConstraints(maxWidth: 560),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              IntrinsicHeight(
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: _currencyCard(
-                        fromCurrency,
-                        () => _openCurrencyPicker(true),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: _switchCurrencies,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 5.0),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          transitionBuilder:
-                              (Widget child, Animation<double> animation) {
-                                return ScaleTransition(
-                                  scale: animation,
-                                  child: child,
-                                );
-                              },
-                          child: Icon(
-                            Icons.swap_horiz_rounded,
-                            key: ValueKey<String>(fromCurrency + toCurrency),
-                            size: 40.0,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  'Currency converter',
+                  style: theme.textTheme.headlineMedium,
+                ),
+              ),
+              const SizedBox(height: 20),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: _amountController,
+                        decoration: InputDecoration(
+                          labelText: 'Amount',
+                          hintText: 'Enter amount in $fromCurrency',
+                          errorText: _invalidAmount
+                              ? 'Enter an amount greater than zero'
+                              : null,
+                          suffixIcon: IconButton(
+                            icon: const Icon(Icons.clear),
+                            tooltip: 'Clear amount',
+                            onPressed: () {
+                              _amountController.clear();
+                              setState(_invalidateResult);
+                            },
                           ),
                         ),
+                        style: theme.textTheme.titleLarge,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) {
+                          if (!_loading) convertCurrency();
+                        },
+                        onChanged: (_) => setState(_invalidateResult),
                       ),
-                    ),
-                    Expanded(
-                      child: _currencyCard(
-                        toCurrency,
-                        () => _openCurrencyPicker(false),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _selector(
+                              context,
+                              'From',
+                              fromCurrency,
+                              true,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: IconButton.filledTonal(
+                              tooltip: 'Swap currencies',
+                              onPressed: _switchCurrencies,
+                              icon: AnimatedSwitcher(
+                                duration: _motionDuration(context),
+                                child: Icon(
+                                  Icons.swap_horiz_rounded,
+                                  key: ValueKey(fromCurrency),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: _selector(context, 'To', toCurrency, false),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: _amountController,
-                decoration: InputDecoration(
-                  labelText: 'Amount',
-                  hintText: 'Enter amount in $fromCurrency',
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.clear),
-                    tooltip: 'Clear amount',
-                    onPressed: () {
-                      _amountController.clear();
-                      setState(_invalidateResult);
-                    },
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: _loading ? null : convertCurrency,
+                        child: _loading
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  semanticsLabel: 'Converting',
+                                ),
+                              )
+                            : const Text('Convert'),
+                      ),
+                    ],
                   ),
                 ),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                onChanged: (_) => setState(_invalidateResult),
               ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: convertCurrency,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).primaryColor,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(50.0),
+              if (result.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Semantics(
+                  liveRegion: true,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      color: isConverted
+                          ? colors.surfaceContainerHighest
+                          : colors.errorContainer,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (isConverted)
+                            Text(
+                              '${_amountController.text.trim()} $fromCurrency',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          Text(
+                            result,
+                            style: isConverted
+                                ? theme.textTheme.headlineMedium
+                                : theme.textTheme.bodyMedium?.copyWith(
+                                    color: colors.onErrorContainer,
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 16.0),
                 ),
-                child: Text('Convert', style: _actionLabelStyle(context)),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                result,
-                style: Theme.of(context).textTheme.bodyLarge,
-                textAlign: TextAlign.center,
-              ),
+              ],
             ],
           ),
         ),
@@ -180,28 +250,46 @@ class ExchangeBodyState extends State<ExchangeBody> {
     );
   }
 
-  Widget _currencyCard(String currencyCode, VoidCallback onTap) {
-    return Card(
-      elevation: 4.0,
-      color: Theme.of(context).primaryColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12.0),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [Text(currencyCode, style: _actionLabelStyle(context))],
+  Widget _selector(
+    BuildContext context,
+    String label,
+    String code,
+    bool isFrom,
+  ) {
+    final theme = Theme.of(context);
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(48, 72),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      onPressed: () => _openCurrencyPicker(isFrom),
+      child: Column(
+        children: [
+          Text(label, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 4),
+          AnimatedSwitcher(
+            duration: _motionDuration(context),
+            child: Column(
+              key: ValueKey(code),
+              children: [
+                CurrencyFlag(url: currencyFlagUrl(code), width: 24),
+                Text(
+                  code,
+                  style: theme.textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 
-  TextStyle? _actionLabelStyle(BuildContext context) {
-    final theme = Theme.of(context);
-    return theme.textTheme.bodyMedium?.copyWith(
-      color: theme.brightness == Brightness.dark ? Colors.black : Colors.white,
-    );
-  }
+  Duration _motionDuration(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : const Duration(milliseconds: 150);
 }
