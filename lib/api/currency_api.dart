@@ -151,23 +151,31 @@ Future<List<CurrencyModel>> getCurrencies() async {
     throw Exception("Currency API error");
   }
 
-  final data = jsonDecode(response.body);
-  if (data is! Map<String, dynamic>) {
+  return parseCurrencies(jsonDecode(response.body));
+}
+
+List<CurrencyModel> parseCurrencies(Object? payload) {
+  const baseCurrency = 'GBP';
+
+  if (payload is! Map<String, dynamic>) {
     throw const FormatException('Unexpected currency API response.');
   }
 
-  if (data["result"] != "success") {
-    throw Exception("API failed");
+  if (payload['result'] != 'success') {
+    throw const FormatException('Currency API request failed.');
   }
 
-  final rates = data["rates"];
+  final rates = payload['rates'];
   if (rates is! Map<String, dynamic>) {
     throw const FormatException('Currency API rates are missing.');
   }
 
-  return rates.entries.map((entry) {
-    final code = entry.key;
+  final currencies = <CurrencyModel>[];
+  for (final entry in rates.entries) {
+    final value = entry.value;
+    if (value is! num || !value.isFinite || value <= 0) continue;
 
+    final code = entry.key;
     final info =
         currencyData[code] ??
         CurrencyInfo(
@@ -176,18 +184,21 @@ Future<List<CurrencyModel>> getCurrencies() async {
           flag: '',
         );
 
-    final value = entry.value;
-    if (value is! num) {
-      throw FormatException('Invalid rate for $code.');
-    }
-
-    return CurrencyModel(
-      baseCode: baseCurrency,
-      targetCurrency: code,
-      rate: value.toDouble(),
-      flagUrl: currencyFlagUrl(code),
-      displaySymbol: info.symbol,
-      currencyName: info.name,
+    currencies.add(
+      CurrencyModel(
+        baseCode: baseCurrency,
+        targetCurrency: code,
+        rate: value.toDouble(),
+        flagUrl: currencyFlagUrl(code),
+        displaySymbol: info.symbol,
+        currencyName: info.name,
+      ),
     );
-  }).toList();
+  }
+
+  if (rates.isNotEmpty && currencies.isEmpty) {
+    throw const FormatException('No valid currency rates were returned.');
+  }
+
+  return currencies;
 }

@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD033 -->
 <h1 align="center">XE-Rate</h1>
 
-<p align="center">Track cryptocurrency prices and currency exchange rates, and convert between currencies on Android and iOS.</p>
+<p align="center">Follow the top 100 cryptocurrency markets, browse currency rates and convert between currencies on Android and iOS.</p>
 
 <p align="center">
   <img alt="Flutter" src="https://img.shields.io/badge/-Flutter-02569B?style=flat-square&amp;logo=flutter&amp;logoColor=white" />
@@ -37,10 +37,16 @@ flutter run
 | Tab | What it does | Data source |
 | --- | --- | --- |
 | Crypto | Shows the top 100 coins by market cap, with prices and 24-hour changes. | [CoinGecko](https://www.coingecko.com/en/api) |
-| Currency | Shows daily exchange rates for a base currency, with country flags. | [ExchangeRate-API Open Access](https://www.exchangerate-api.com/docs/free) and [FlagCDN](https://flagcdn.com) |
-| Exchange | Converts an amount between two currencies. | [ExchangeRate-API](https://www.exchangerate-api.com/docs/pair-conversion-requests) |
+| Currency | Shows exchange rates against GBP with mapped country or region flags. | [ExchangeRate-API Open Access](https://www.exchangerate-api.com/docs/free) and [FlagCDN](https://flagcdn.com) |
+| Exchange | Converts an amount between selected currencies. A local API key is required. | [ExchangeRate-API](https://www.exchangerate-api.com/docs/pair-conversion-requests) |
 
 Use the side menu to switch between light and dark themes.
+
+## Screenshots
+
+| Crypto | Currency | Exchange |
+| --- | --- | --- |
+| <a href="screenshots/crypto.png"><img src="screenshots/crypto.png" alt="Crypto screen — open full size" width="170" /></a> | <a href="screenshots/currency.png"><img src="screenshots/currency.png" alt="Currency screen — open full size" width="170" /></a> | <a href="screenshots/exchange.png"><img src="screenshots/exchange.png" alt="Exchange screen — open full size" width="170" /></a> |
 
 ## Configuration
 
@@ -52,8 +58,13 @@ Crypto and Currency work without a key. To enable Exchange locally, pass
 your development key at launch:
 
 ```sh
-flutter run --dart-define=EXCHANGE_RATE_API_KEY=YOUR_DEVELOPMENT_KEY
+flutter run --dart-define-from-file=/path/outside/xe-rate/exchange.local.json
 ```
+
+Store your development key under `EXCHANGE_RATE_API_KEY` in that local JSON
+object. Pass the same option to `flutter build apk` for a local test build.
+Rebuild and reinstall after changing the key. Hot reload keeps the existing
+configuration. The public release workflow builds without this optional key.
 
 Dart defines are embedded in client builds and can be extracted. Use
 provider-side restrictions and quotas where supported. If a key must remain
