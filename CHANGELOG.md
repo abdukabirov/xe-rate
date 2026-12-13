@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.0](https://github.com/abdukabirov/xe-rate/compare/v1.0.2...v1.1.0) (2026-12-13)
+
+### Added
+
+* redesign XE Rate screens and themes ([014279d](https://github.com/abdukabirov/xe-rate/commit/014279d47ce4196dfebdca05ccd90e554b3c4497))
+
+### Fixed
+
+* harden currency APIs and refresh project documentation ([143e42b](https://github.com/abdukabirov/xe-rate/commit/143e42b91792861a4b6486ebb76ee4ffdff51d0c))
+* align prices and correct currency flags ([da23b29](https://github.com/abdukabirov/xe-rate/commit/da23b296fb44ba884f68dc2c8f25772977b8d433))
+
 ## [1.0.2](https://github.com/abdukabirov/xe-rate/compare/v1.0.1...v1.0.2) (2026-12-09)
 
 ### Fixed
