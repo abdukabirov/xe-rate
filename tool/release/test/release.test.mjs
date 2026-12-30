@@ -1,6 +1,21 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { classify, publishGitHub, runRelease } from "../release.mjs"
+import { classify, formatGitHubNotes, publishGitHub, runRelease } from "../release.mjs"
+
+test("formats GitHub notes separately and credits a linked PR author", async () => {
+  const repository = "example/xe-rate"
+  const sha = "a".repeat(40)
+  const base = `https://github.com/${repository}`
+  const entry = `* Fix rounding (#6) ([aaaaaaa](${base}/commit/${sha}))`
+  const compare = `${base}/compare/v1.0.0...v1.0.1`
+  const notes = `## [1.0.1](${compare}) (2026-12-08)\n\n### Fixed\n\n${entry}`
+  assert.equal(await formatGitHubNotes(notes, repository, async commit => {
+    assert.equal(commit, sha)
+    return { number: 6, user: { login: "contributor" } }
+  }), `### Fixed\n\n${entry.replace(" (#6)", "")} in [#6](${base}/pull/6) by @contributor\n\n**Full Changelog**: ${compare}`)
+  assert.equal(await formatGitHubNotes("## 1.0.0 (2026-12-08)\n\n### Fixed\n\n* First fix", repository),
+    "### Fixed\n\n* First fix")
+})
 import { updateVersion } from "../flutter-version.mjs"
 
 test("updates the Flutter version and preserves formatting and the build on retry", () => {
@@ -94,6 +109,7 @@ test("release versions, atomic push and GitHub API retry without duplicate write
       ...release, repository: "example/xe-rate", token: "fixture",
       request: async (url, options) => {
         if (!options.method) {
+          if (url.endsWith("/pulls")) return Response.json([])
           if (url.endsWith("/latest")) {
             assert.equal(release.recovery, true)
             return Response.json({ tag_name: [...releases.keys()].at(-1) })
@@ -106,9 +122,10 @@ test("release versions, atomic push and GitHub API retry without duplicate write
         assert.equal(body.make_latest, release.recovery ? "true" : undefined)
         assert.equal(body.name, release.gitTag)
         assert.equal(body.tag_name, release.gitTag)
-        assert.equal(body.body, release.notes)
         const [, currentEntry] = files.get("CHANGELOG.md").split(/^## /m)
-        assert.equal(body.body, `## ${currentEntry.trimEnd()}`)
+        assert.equal(release.notes, `## ${currentEntry.trimEnd()}`)
+        assert.match(body.body, /^### /)
+        if (release.gitTag !== "v1.0.0") assert.match(body.body, /\*\*Full Changelog\*\*:/)
         assert.equal(tags.get(release.gitTag), remote)
         assert.equal(releases.has(release.gitTag), false)
         const response = { html_url: `https://example.invalid/${release.gitTag}` }

@@ -57,6 +57,7 @@ jobs:
     if: needs.eligibility.outputs.sha != ''
     permissions:
       contents: write
+      pull-requests: read
     concurrency:
       group: xe-rate-release
       cancel-in-progress: false

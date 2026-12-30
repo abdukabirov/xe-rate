@@ -15,13 +15,13 @@
 
 ### Fixed
 
-* align repository with mobile-only releases (#7) ([6c7d0da](https://github.com/abdukabirov/xe-rate/commit/6c7d0da179664ec1fd0aab2c4f86ac636f2553bf))
+* align repository with mobile-only releases ([#7](https://github.com/abdukabirov/xe-rate/pull/7)) ([6c7d0da](https://github.com/abdukabirov/xe-rate/commit/6c7d0da179664ec1fd0aab2c4f86ac636f2553bf))
 
 ## [1.0.1](https://github.com/abdukabirov/xe-rate/compare/v1.0.0...v1.0.1) (2026-12-08)
 
 ### Fixed
 
-* resolve XE Rate audit findings (#6) ([cb0bbae](https://github.com/abdukabirov/xe-rate/commit/cb0bbae6b932bc294fa0d03348514376ae4c0422))
+* resolve XE Rate audit findings ([#6](https://github.com/abdukabirov/xe-rate/pull/6)) ([cb0bbae](https://github.com/abdukabirov/xe-rate/commit/cb0bbae6b932bc294fa0d03348514376ae4c0422))
 
 ## 1.0.0 (2026-12-08)
 

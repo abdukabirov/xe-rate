@@ -181,6 +181,36 @@ function isNewerTag(tag, latestTag) {
   return firstDifference !== -1 && parts[firstDifference] > latestParts[firstDifference]
 }
 
+export async function formatGitHubNotes(notes, repository, findPullRequest) {
+  const [heading, ...lines] = notes.trim().split(/\r?\n/)
+  const match = /^## (?:\[v?\d+\.\d+\.\d+\]\((https:\/\/github\.com\/[^ )]+\/compare\/v[\d.]+\.\.\.v[\d.]+)\)|v?\d+\.\d+\.\d+) \(\d{4}-\d{2}-\d{2}\)$/.exec(heading)
+  if (!match) return notes
+  const base = `https://github.com/${repository}`
+  const cache = new Map()
+  const formatted = []
+  for (const line of lines) {
+    const sha = /\/commit\/([a-f0-9]{40})\)/.exec(line)?.[1]
+    if (!sha || !line.startsWith("* ") || !line.includes(`${base}/commit/${sha}`) || /\bby @/.test(line)) {
+      formatted.push(line)
+      continue
+    }
+    if (!cache.has(sha)) cache.set(sha, await findPullRequest(sha))
+    const pr = cache.get(sha)
+    if (!pr || !/^[\w-]+(?:\[bot\])?$/.test(pr.user?.login ?? "") || !Number.isSafeInteger(pr.number) || pr.number <= 0) {
+      formatted.push(line)
+      continue
+    }
+    const link = `[#${pr.number}](${base}/pull/${pr.number})`
+    const suffix = ` (#${pr.number})`
+    const entry = line.replace(`${suffix} ([`, " ([")
+    formatted.push(`${entry}${entry.includes(link) ? "" : ` in ${link}`} by @${pr.user.login}`)
+  }
+  const body = formatted.join("\n").trim()
+  return match[1]?.startsWith(`${base}/compare/`)
+    ? `${body}\n\n**Full Changelog**: ${match[1]}`
+    : body
+}
+
 export async function publishGitHub({ repository, token, gitTag, notes, recovery, request = fetch }) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository ?? "") || !token) throw new Error("Expected GITHUB_REPOSITORY and GH_TOKEN")
   const url = `https://api.github.com/repos/${repository}/releases`
@@ -189,7 +219,18 @@ export async function publishGitHub({ repository, token, gitTag, notes, recovery
   const existing = await request(`${url}/tags/${encodeURIComponent(gitTag)}`, options)
   if (existing.ok) return (await existing.json()).html_url
   if (existing.status !== 404) throw new Error(`GitHub release lookup failed: HTTP ${existing.status}`)
-  const body = { tag_name: gitTag, name: gitTag, body: notes, draft: false, prerelease: false }
+  const formatted = await formatGitHubNotes(notes, repository, async sha => {
+    try {
+      const response = await request(`https://api.github.com/repos/${repository}/commits/${sha}/pulls`, options)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      return (await response.json()).find(pr => pr.merged_at && pr.base?.ref === "main" &&
+        pr.base.repo?.full_name?.toLowerCase() === repository.toLowerCase())
+    } catch (error) {
+      console.warn(`Could not look up pull requests for ${sha}: ${error.message}`)
+      return undefined
+    }
+  })
+  const body = { tag_name: gitTag, name: gitTag, body: formatted, draft: false, prerelease: false }
   if (recovery) {
     const latest = await request(`${url}/latest`, options)
     if (!latest.ok && latest.status !== 404) {
