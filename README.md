@@ -36,11 +36,33 @@ flutter run
 
 | Tab | What it does | Data source |
 | --- | --- | --- |
-| Crypto | Shows the top 100 coins by market cap, with prices and 24-hour changes. | [CoinGecko](https://www.coingecko.com/en/api) |
-| Currency | Shows exchange rates against GBP with mapped country or region flags. | [ExchangeRate-API Open Access](https://www.exchangerate-api.com/docs/free) and [FlagCDN](https://flagcdn.com) |
-| Exchange | Converts an amount between selected currencies. A local API key is required. | [ExchangeRate-API](https://www.exchangerate-api.com/docs/pair-conversion-requests) |
+| Markets | Browse top crypto assets, filter by 24-hour gains or losses, and open a price chart. | [CoinGecko](https://www.coingecko.com/en/api) |
+| Rates | Choose a base currency, save pairs, and browse daily history where available. Flags are bundled offline with [country_flags](https://pub.dev/packages/country_flags). | [ExchangeRate-API Open Access](https://www.exchangerate-api.com/docs/free), [Frankfurter](https://frankfurter.dev/) |
+| Convert | Convert between currencies, copy the result, and reuse recent calculations. | [Open ER reference rates](https://www.exchangerate-api.com/docs/free) or [ExchangeRate-API Pair Conversion](https://www.exchangerate-api.com/docs/pair-conversion-requests) |
 
 Use the side menu to switch between light and dark themes.
+
+### Data coverage and limits
+
+- CoinGecko provides market rankings and price history using the same asset IDs.
+  The one-hour chart uses the latest observations from the daily series. History
+  goes up to one year, and requests without a key share an IP-based rate limit.
+  CoinCap's free tier requires a key and allows five requests per minute. The
+  current CoinDesk Data pricing page directs users to sales, so a comparable
+  free quota for the former CryptoCompare API could not be verified.
+  [CoinGecko history](https://docs.coingecko.com/demo/reference/coins-id-market-chart) ·
+  [CoinGecko limits](https://docs.coingecko.com/docs/errors-and-rate-limits) ·
+  [CoinCap pricing](https://pro.coincap.io/pricing) ·
+  [CoinDesk Data](https://developers.coindesk.com/pricing)
+- Open ER supplies the latest daily rate table without a key. The app caches
+  tables using the provider's refresh timestamp. Frankfurter supplies historical
+  daily observations separately, and the optional keyed Pair Conversion
+  endpoint returns a rate and converted amount. Rates from different sources
+  can differ. The Open Access terms require a provider link where the rates are
+  shown and prohibit redistributing the underlying data.
+  [Open Access terms](https://www.exchangerate-api.com/docs/free) ·
+  [Frankfurter](https://frankfurter.dev/) ·
+  [Pair Conversion](https://www.exchangerate-api.com/docs/pair-conversion-requests)
 
 ## Screenshots
 
@@ -52,10 +74,11 @@ Use the side menu to switch between light and dark themes.
 
 | Setting | Required for | Default |
 | --- | --- | --- |
-| `EXCHANGE_RATE_API_KEY` | Exchange tab | Unset |
+| `EXCHANGE_RATE_API_KEY` | Optional Pair Conversion mode | Unset |
 
-Crypto and Currency work without a key. To enable Exchange locally, pass
-your development key at launch:
+All three tabs work without a key. Convert uses a dated Open ER reference
+rate by default. To use the Pair Conversion API locally, pass your
+development key at launch:
 
 ```sh
 flutter run --dart-define-from-file=/path/outside/xe-rate/exchange.local.json
