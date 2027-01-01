@@ -66,9 +66,9 @@ Use the side menu to switch between light and dark themes.
 
 ## Screenshots
 
-| Crypto | Currency | Exchange |
+| Markets | Rates | Convert |
 | --- | --- | --- |
-| <a href="screenshots/crypto.png"><img src="screenshots/crypto.png" alt="Crypto screen — open full size" width="170" /></a> | <a href="screenshots/currency.png"><img src="screenshots/currency.png" alt="Currency screen — open full size" width="170" /></a> | <a href="screenshots/exchange.png"><img src="screenshots/exchange.png" alt="Exchange screen — open full size" width="170" /></a> |
+| <a href="screenshots/crypto.png"><img src="screenshots/crypto.png" alt="Markets screen — open full size" width="170" /></a> | <a href="screenshots/currency.png"><img src="screenshots/currency.png" alt="Rates screen — open full size" width="170" /></a> | <a href="screenshots/exchange.png"><img src="screenshots/exchange.png" alt="Convert screen — open full size" width="170" /></a> |
 
 ## Configuration
 
