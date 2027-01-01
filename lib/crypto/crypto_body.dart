@@ -41,15 +41,14 @@ class CryptoBody extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  crypto.name,
+                  crypto.assetName ?? crypto.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium,
                 ),
-                if (crypto.assetName case final name?
-                    when name.toUpperCase() != crypto.name)
+                if (crypto.assetName != null)
                   Text(
-                    name,
+                    crypto.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall,
@@ -73,16 +72,24 @@ class CryptoBody extends StatelessWidget {
                     ),
                   ),
                 ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    change == null ? '—' : _formatChange(change),
-                    semanticsLabel: change == null
-                        ? '24-hour change unavailable'
-                        : null,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: changeColor,
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: changeColor?.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    child: Text(
+                      change == null ? '—' : _formatChange(change),
+                      semanticsLabel: change == null
+                          ? '24-hour change unavailable'
+                          : null,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: changeColor,
+                      ),
                     ),
                   ),
                 ),
