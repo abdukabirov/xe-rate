@@ -14,6 +14,12 @@ void main() {
     expect(find.text('GBP'), findsOneWidget);
     expect(find.text('EUR'), findsOneWidget);
     expect(find.text('Enter amount in GBP'), findsOneWidget);
+    final selectors = find.byType(OutlinedButton);
+    expect(tester.getSize(selectors.first).width, greaterThan(140));
+    expect(
+      tester.getSize(selectors.first).width,
+      tester.getSize(selectors.last).width,
+    );
 
     await tester.tap(find.byIcon(Icons.swap_horiz_rounded));
     await tester.pumpAndSettle();
