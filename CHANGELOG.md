@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0](https://github.com/abdukabirov/xe-rate/compare/v1.1.0...v1.2.0) (2027-01-01)
+
+### Added
+
+* add offline flags and improve rate conversion ([d0f2218](https://github.com/abdukabirov/xe-rate/commit/d0f221865665cc7295d0402d2a6caedaad387be8))
+* add interactive market details and refresh ([9e2a918](https://github.com/abdukabirov/xe-rate/commit/9e2a9183ee0df5791e746085148d97da8765bf05))
+
+### Fixed
+
+* preserve tab state ([d71bb90](https://github.com/abdukabirov/xe-rate/commit/d71bb9071f9ced0ea7496672944db7f17aa129f2))
+
 ## [1.1.0](https://github.com/abdukabirov/xe-rate/compare/v1.0.2...v1.1.0) (2026-12-13)
 
 ### Added
