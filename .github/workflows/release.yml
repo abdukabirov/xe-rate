@@ -157,8 +157,25 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          sdkmanager=""
+          if [[ -n "$sdk_root" ]]; then
+            for candidate in "$sdk_root"/cmdline-tools/latest/bin/sdkmanager "$sdk_root"/cmdline-tools/*/bin/sdkmanager; do
+              if [[ -x "$candidate" ]]; then
+                sdkmanager="$candidate"
+                break
+              fi
+            done
+          fi
+          if [[ -z "$sdkmanager" ]]; then
+            sdkmanager=$(command -v sdkmanager || true)
+          fi
+          if [[ -z "$sdkmanager" || ! -x "$sdkmanager" ]]; then
+            echo 'Android SDK command-line tools (sdkmanager) not found.' >&2
+            exit 1
+          fi
           for attempt in 1 2 3; do
-            if sdkmanager --install "ndk;28.2.13676358"; then
+            if "$sdkmanager" --install "ndk;28.2.13676358"; then
               exit 0
             fi
             if [[ "$attempt" != 3 ]]; then
