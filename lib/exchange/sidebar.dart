@@ -12,16 +12,15 @@ class Sidebar extends StatelessWidget {
       backgroundColor: theme.scaffoldBackgroundColor,
       child: ListView(
         children: [
-          ListTile(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text('Settings', style: theme.textTheme.titleLarge),
+          ),
+          SwitchListTile(
             title: Text('Dark Mode', style: theme.textTheme.bodyLarge),
-            trailing: IconButton(
-              icon: Icon(
-                theme.brightness == Brightness.dark
-                    ? Icons.dark_mode
-                    : Icons.light_mode,
-              ),
-              onPressed: toggleTheme,
-            ),
+            secondary: const Icon(Icons.dark_mode_outlined),
+            value: theme.brightness == Brightness.dark,
+            onChanged: (_) => toggleTheme(),
           ),
         ],
       ),

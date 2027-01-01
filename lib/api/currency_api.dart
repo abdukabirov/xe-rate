@@ -1,22 +1,24 @@
-import 'dart:convert';
 import 'package:currency_picker/currency_picker.dart';
-import 'package:http/http.dart' as http;
+
+import 'open_er.dart';
 
 class CurrencyModel {
   final String baseCode;
   final String targetCurrency;
   final double rate;
-  final String flagUrl;
+  final String flagRegion;
   final String displaySymbol;
   final String currencyName;
+  final DateTime? updatedAt;
 
   CurrencyModel({
     required this.baseCode,
     required this.targetCurrency,
     required this.rate,
-    required this.flagUrl,
+    required this.flagRegion,
     required this.displaySymbol,
     required this.currencyName,
+    this.updatedAt,
   });
 }
 
@@ -33,44 +35,103 @@ class CurrencyInfo {
 }
 
 final Map<String, CurrencyInfo> currencyData = {
-  "USD": const CurrencyInfo(
-    name: "US Dollar",
-    symbol: "\$",
-    flag: "https://flagcdn.com/w80/us.png",
-  ),
-  "EUR": const CurrencyInfo(
-    name: "Euro",
-    symbol: "€",
-    flag: "https://flagcdn.com/w80/eu.png",
-  ),
-  "GBP": const CurrencyInfo(
-    name: "British Pound",
-    symbol: "£",
-    flag: "https://flagcdn.com/w80/gb.png",
-  ),
-  "JPY": const CurrencyInfo(
-    name: "Japanese Yen",
-    symbol: "¥",
-    flag: "https://flagcdn.com/w80/jp.png",
-  ),
-  "CAD": const CurrencyInfo(
-    name: "Canadian Dollar",
-    symbol: "\$",
-    flag: "https://flagcdn.com/w80/ca.png",
-  ),
+  "USD": const CurrencyInfo(name: "US Dollar", symbol: "\$", flag: "us"),
+  "EUR": const CurrencyInfo(name: "Euro", symbol: "€", flag: "eu"),
+  "GBP": const CurrencyInfo(name: "British Pound", symbol: "£", flag: "gb"),
+  "JPY": const CurrencyInfo(name: "Japanese Yen", symbol: "¥", flag: "jp"),
+  "CAD": const CurrencyInfo(name: "Canadian Dollar", symbol: "\$", flag: "ca"),
   "AUD": const CurrencyInfo(
     name: "Australian Dollar",
     symbol: "\$",
-    flag: "https://flagcdn.com/w80/au.png",
+    flag: "au",
   ),
-  "INR": const CurrencyInfo(
-    name: "Indian Rupee",
-    symbol: "₹",
-    flag: "https://flagcdn.com/w80/in.png",
-  ),
+  "INR": const CurrencyInfo(name: "Indian Rupee", symbol: "₹", flag: "in"),
 };
 
 const _flagRegions = {
+  'ANG': 'nl',
+  'AWG': 'aw',
+  'BAM': 'ba',
+  'BBD': 'bb',
+  'BIF': 'bi',
+  'BMD': 'bm',
+  'BND': 'bn',
+  'BOB': 'bo',
+  'BSD': 'bs',
+  'BTN': 'bt',
+  'BWP': 'bw',
+  'BYN': 'by',
+  'BZD': 'bz',
+  'CDF': 'cd',
+  'CRC': 'cr',
+  'CUP': 'cu',
+  'CVE': 'cv',
+  'DJF': 'dj',
+  'DOP': 'do',
+  'DZD': 'dz',
+  'ERN': 'er',
+  'ETB': 'et',
+  'FJD': 'fj',
+  'GHS': 'gh',
+  'GMD': 'gm',
+  'GNF': 'gn',
+  'GTQ': 'gt',
+  'GYD': 'gy',
+  'HNL': 'hn',
+  'HRK': 'hr',
+  'HTG': 'ht',
+  'IQD': 'iq',
+  'IRR': 'ir',
+  'JMD': 'jm',
+  'JOD': 'jo',
+  'KGS': 'kg',
+  'KHR': 'kh',
+  'KMF': 'km',
+  'KYD': 'ky',
+  'LAK': 'la',
+  'LBP': 'lb',
+  'LKR': 'lk',
+  'LRD': 'lr',
+  'LSL': 'ls',
+  'LYD': 'ly',
+  'MDL': 'md',
+  'MGA': 'mg',
+  'MKD': 'mk',
+  'MMK': 'mm',
+  'MNT': 'mn',
+  'MOP': 'mo',
+  'MRU': 'mr',
+  'MUR': 'mu',
+  'MVR': 'mv',
+  'MWK': 'mw',
+  'MZN': 'mz',
+  'NIO': 'ni',
+  'NPR': 'np',
+  'PGK': 'pg',
+  'PYG': 'py',
+  'RWF': 'rw',
+  'SBD': 'sb',
+  'SCR': 'sc',
+  'SDG': 'sd',
+  'SOS': 'so',
+  'SRD': 'sr',
+  'SSP': 'ss',
+  'STN': 'st',
+  'SYP': 'sy',
+  'SZL': 'sz',
+  'TJS': 'tj',
+  'TMT': 'tm',
+  'TND': 'tn',
+  'TOP': 'to',
+  'TTD': 'tt',
+  'TZS': 'tz',
+  'UGX': 'ug',
+  'UYU': 'uy',
+  'VES': 've',
+  'VUV': 'vu',
+  'WST': 'ws',
+  'YER': 'ye',
+  'ZMW': 'zm',
   'AED': 'ae',
   'AFN': 'af',
   'ALL': 'al',
@@ -133,30 +194,25 @@ const _flagRegions = {
   'ZAR': 'za',
 };
 
-String currencyFlagUrl(String code) {
-  final region = _flagRegions[code];
-  return region == null ? '' : 'https://flagcdn.com/w80/$region.png';
+String currencyFlagRegion(String code) {
+  final region = _flagRegions[code.trim().toUpperCase()];
+  return region ?? '';
 }
 
 final _currencyService = CurrencyService();
 
-Future<List<CurrencyModel>> getCurrencies() async {
-  const baseCurrency = "GBP";
-
-  final url = Uri.parse("https://open.er-api.com/v6/latest/$baseCurrency");
-
-  final response = await http.get(url).timeout(const Duration(seconds: 10));
-
-  if (response.statusCode != 200) {
-    throw Exception("Currency API error");
-  }
-
-  return parseCurrencies(jsonDecode(response.body));
+Future<List<CurrencyModel>> getCurrencies({
+  String baseCurrency = 'GBP',
+  bool refresh = false,
+}) async {
+  final snapshot = await OpenEr.shared.latest(baseCurrency, refresh: refresh);
+  return parseCurrencies(snapshot, baseCurrency: baseCurrency);
 }
 
-List<CurrencyModel> parseCurrencies(Object? payload) {
-  const baseCurrency = 'GBP';
-
+List<CurrencyModel> parseCurrencies(
+  Object? payload, {
+  String baseCurrency = 'GBP',
+}) {
   if (payload is! Map<String, dynamic>) {
     throw const FormatException('Unexpected currency API response.');
   }
@@ -164,6 +220,13 @@ List<CurrencyModel> parseCurrencies(Object? payload) {
   if (payload['result'] != 'success') {
     throw const FormatException('Currency API request failed.');
   }
+  if (payload['base_code'] != null && payload['base_code'] != baseCurrency) {
+    throw const FormatException('Unexpected base currency.');
+  }
+  final timestamp = payload['time_last_update_unix'];
+  final updatedAt = timestamp is int && timestamp > 0 && timestamp < 10000000000
+      ? DateTime.fromMillisecondsSinceEpoch(timestamp * 1000, isUtc: true)
+      : null;
 
   final rates = payload['rates'];
   if (rates is! Map<String, dynamic>) {
@@ -189,9 +252,10 @@ List<CurrencyModel> parseCurrencies(Object? payload) {
         baseCode: baseCurrency,
         targetCurrency: code,
         rate: value.toDouble(),
-        flagUrl: currencyFlagUrl(code),
+        flagRegion: currencyFlagRegion(code),
         displaySymbol: info.symbol,
         currencyName: info.name,
+        updatedAt: updatedAt,
       ),
     );
   }

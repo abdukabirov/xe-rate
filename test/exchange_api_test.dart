@@ -27,7 +27,8 @@ void main() {
         expect(request.headers['authorization'], 'Bearer test-key');
         if (requests++ == 0) return http.Response('', 503);
         return http.Response(
-          '{"result":"success","conversion_result":9.25}',
+          '{"result":"success","conversion_result":9.25,'
+          '"conversion_rate":0.925,"time_last_update_unix":1767225600}',
           200,
         );
       });
@@ -36,7 +37,10 @@ void main() {
         await api.convertCurrency('USD', 'EUR', 10),
         contains('temporarily unavailable'),
       );
-      expect(await api.convertCurrency('USD', 'EUR', 10), '9.25 EUR');
+      final quote = await api.convertPair('USD', 'EUR', 10);
+      expect(quote.result, '9.25 EUR');
+      expect(quote.rate, 0.925);
+      expect(quote.updatedAt, DateTime.utc(2026, 1, 1));
     },
   );
 

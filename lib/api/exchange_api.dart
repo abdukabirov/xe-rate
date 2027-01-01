@@ -4,7 +4,17 @@ import 'dart:developer' as developer;
 
 import 'package:http/http.dart' as http;
 
-class ExchangeAPI {
+import 'open_er.dart';
+
+typedef ReferenceQuote = ({double rate, DateTime updatedAt, String result});
+typedef PairConversion = ({String result, double? rate, DateTime? updatedAt});
+
+abstract interface class ReferenceQuoteSource {
+  bool get usesReferenceRates;
+  Future<ReferenceQuote> referenceQuote(String from, String to, double amount);
+}
+
+class ExchangeAPI implements ReferenceQuoteSource {
   const ExchangeAPI()
     : _apiKey = const String.fromEnvironment('EXCHANGE_RATE_API_KEY'),
       _client = null;
@@ -16,10 +26,87 @@ class ExchangeAPI {
 
   static const requestError = 'Unable to convert currency. Please try again.';
 
+  @override
+  bool get usesReferenceRates => _apiKey.trim().isEmpty;
+
+  @override
+  Future<ReferenceQuote> referenceQuote(
+    String from,
+    String to,
+    double amount,
+  ) => _referenceQuote(from, to, amount, refresh: false);
+
+  Future<ReferenceQuote> refreshReferenceQuote(
+    String from,
+    String to,
+    double amount,
+  ) => _referenceQuote(from, to, amount, refresh: true);
+
+  Future<ReferenceQuote> _referenceQuote(
+    String from,
+    String to,
+    double amount, {
+    required bool refresh,
+  }) async {
+    final client = _client;
+    final data = await (client == null ? OpenEr.shared : OpenEr(client: client))
+        .latest(from, refresh: refresh);
+    final rates = data['rates'];
+    final rate = rates is Map ? rates[to] : null;
+    final updated = data['time_last_update_unix'];
+    if (rate is! num ||
+        !rate.isFinite ||
+        rate <= 0 ||
+        updated is! int ||
+        updated <= 0 ||
+        updated >= 10000000000 ||
+        !(amount * rate).isFinite) {
+      throw const FormatException('Reference rate unavailable');
+    }
+    return (
+      rate: rate.toDouble(),
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(
+        updated * 1000,
+        isUtc: true,
+      ),
+      result: '${(amount * rate).toStringAsFixed(2)} $to',
+    );
+  }
+
   Future<String> convertCurrency(
     String fromCurrency,
     String toCurrency,
     double amount,
+  ) async => (await convertPair(fromCurrency, toCurrency, amount)).result;
+
+  Future<PairConversion> convertPair(
+    String fromCurrency,
+    String toCurrency,
+    double amount,
+  ) async {
+    double? rate;
+    DateTime? updatedAt;
+    final result = await _convertCurrency(fromCurrency, toCurrency, amount, (
+      data,
+    ) {
+      final value = data['conversion_rate'];
+      final timestamp = data['time_last_update_unix'];
+      if (value is num && value.isFinite && value > 0) rate = value.toDouble();
+      if (timestamp is int && timestamp > 0 && timestamp <= 8640000000000) {
+        updatedAt = DateTime.fromMillisecondsSinceEpoch(
+          timestamp * 1000,
+          isUtc: true,
+        );
+      }
+    });
+    return (result: result, rate: rate, updatedAt: updatedAt);
+  }
+
+  Future<String> _convertCurrency(
+    String fromCurrency,
+    String toCurrency,
+    double amount,
+    void Function(Map<String, dynamic>) readMetadata,
   ) async {
     final apiKey = _apiKey.trim();
     if (apiKey.isEmpty) {
@@ -93,6 +180,7 @@ class ExchangeAPI {
           !result.isFinite) {
         return _failure('invalid-response', requestError, status);
       }
+      readMetadata(decoded);
       return '${result.toStringAsFixed(2)} $toCurrency';
     } on TimeoutException {
       return _failure(

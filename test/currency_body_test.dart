@@ -15,13 +15,10 @@ void main() {
         'CNY': 'cn',
         'AED': 'ae',
       }.entries) {
-        expect(
-          currencyFlagUrl(entry.key),
-          'https://flagcdn.com/w80/${entry.value}.png',
-        );
+        expect(currencyFlagRegion(entry.key), entry.value);
       }
       for (final code in ['XAF', 'XOF', 'XCD', 'XXX']) {
-        expect(currencyFlagUrl(code), isEmpty);
+        expect(currencyFlagRegion(code), isEmpty);
       }
     },
   );
@@ -43,7 +40,7 @@ void main() {
                       baseCode: 'GBP',
                       targetCurrency: 'XOF',
                       rate: 1234567.89,
-                      flagUrl: '',
+                      flagRegion: '',
                       displaySymbol: 'XOF',
                       currencyName: 'West African CFA franc with a long name',
                     ),

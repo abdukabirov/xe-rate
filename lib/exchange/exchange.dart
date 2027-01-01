@@ -5,15 +5,16 @@ import 'sidebar.dart';
 
 class Exchange extends StatelessWidget {
   final VoidCallback toggleTheme;
+  final (String, String, int)? requestedPair;
 
-  const Exchange({super.key, required this.toggleTheme});
+  const Exchange({super.key, required this.toggleTheme, this.requestedPair});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('XE Rate')),
       endDrawer: Sidebar(toggleTheme: toggleTheme),
-      body: const SafeArea(child: ExchangeBody()),
+      body: SafeArea(child: ExchangeBody(requestedPair: requestedPair)),
     );
   }
 }

@@ -18,7 +18,7 @@ class CurrencyBody extends StatelessWidget {
       color: theme.cardColor,
       child: Row(
         children: [
-          CurrencyFlag(url: currency.flagUrl),
+          CurrencyFlag(region: currency.flagRegion),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
